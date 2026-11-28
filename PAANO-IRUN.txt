@@ -1,0 +1,33 @@
+PAANO I-RUN ANG PRELIM ASP CLEARANCE SIR NORMS
+==============================================
+
+BAKIT DI MA-INSTALL ANG VWD 2010?
+---------------------------------
+Yung error "VC 10.0 Runtime (x86) could not be downloaded"
+= luma na ang Microsoft download server. Hindi bug ng PC mo.
+
+VC++ 2010 naka-install na pala sa PC mo. Huwag gamitin ang
+WEB installer. Gamitin ang OFFLINE ISO:
+  D:\Installers\en_visual_studio_2010_vwd_express_x86_dvd.iso
+Double-click ISO > setup.exe > install to D:\vwd10
+
+
+PAANO I-RUN NGAYON (kahit walang VWD muna)
+------------------------------------------
+1) Install IIS Express (kailangan Yes sa UAC):
+   Double-click: D:\Installers\iisexpress_amd64_en-US.msi
+
+2) Pag tapos, double-click:
+   D:\PRELIM-ASP-CLEARANCE-SIR-NORMS\RUN-SITE.bat
+
+3) Browser magbubukas sa:
+   http://localhost:8080/Login.aspx
+
+DEMO LOGIN
+  username: joshua
+  password: 1234
+  forgot answer: valenzuela
+
+
+PROJECT LOCATION (HDD)
+  D:\PRELIM-ASP-CLEARANCE-SIR-NORMS

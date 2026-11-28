@@ -1,0 +1,42 @@
+PRELIM ASP CLEARANCE SIR NORMS
+ASP.NET Website (VB.NET) · Visual Web Developer 2010 Express
+============================================================
+
+IMPORTANT
+---------
+Visual Basic 2010 Express CANNOT create/open ASP.NET Web Sites.
+You need: Microsoft Visual Web Developer 2010 Express
+(Install location preferred: D:\vwd10  — HDD)
+
+OPEN THIS WEBSITE
+-----------------
+1. Open Visual Web Developer 2010 Express
+2. File > Open > Web Site...
+3. Select folder:
+   D:\PRELIM-ASP-CLEARANCE-SIR-NORMS
+4. Right-click Login.aspx > Set as Start Page
+5. Press F5
+
+
+DEMO LOGIN
+----------
+Username: joshua
+Password: 1234
+Forgot password answer: valenzuela
+
+
+TABS (floating glossy beige navbar)
+-----------------------------------
+1. Info  -> Personal Info (edit + photo upload)
+2. Calc  -> Calculator
+3. Card  -> Profile / Student ID Card
+4. Order -> Simple Ordering System
+5. Out   -> Logout
+
+
+NOTES
+-----
+- White theme + beige accent + glossy UI
+- Offline XML users: App_Data\users.xml
+- No email required
+- Project lives on HDD: D:\PRELIM-ASP-CLEARANCE-SIR-NORMS

@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<users>
+  <user>
+    <username>joshua</username>
+    <passwordHash>5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5</passwordHash>
+    <securityAnswerHash>ff5fc1008c857f5db0b881d9985ce72d88a24dd6ab1ccb150809235d339b0415</securityAnswerHash>
+    <fullName>Joshua Trajano</fullName>
+    <age>19</age>
+    <gender>Male</gender>
+    <courseSection>BSIT 4A</courseSection>
+    <address>5225 Demetillo st. Valenzuela City</address>
+    <studentNo>1440</studentNo>
+    <contactNo>09349297178</contactNo>
+    <photoPath></photoPath>
+  </user>
+</users>

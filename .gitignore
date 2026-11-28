@@ -1,0 +1,16 @@
+# Visual Studio / local
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+[Bb]in/*.xml
+[Oo]bj/
+
+# Local runtime junk
+*.log
+Thumbs.db
+Desktop.ini
+
+# Keep upload folders, ignore ad-hoc voter dumps if huge later
+# (menu demo images are tracked)
