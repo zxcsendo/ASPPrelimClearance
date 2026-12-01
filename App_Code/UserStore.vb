@@ -17,6 +17,14 @@ Public Class AppUser
     Public Property PhotoPath As String
     Public Property DisplayName As String
     Public Property UserType As Integer
+    Public Property Email As String
+    Public Property Birthday As String
+    Public Property Nationality As String
+    Public Property YearLevel As String
+    Public Property GuardianName As String
+    Public Property FirstName As String
+    Public Property MiddleName As String
+    Public Property LastName As String
 End Class
 
 Public NotInheritable Class UserStore
@@ -59,21 +67,34 @@ Public NotInheritable Class UserStore
         End Using
     End Function
 
+    Private Shared Function Col(row As DataRow, name As String) As String
+        If Not row.Table.Columns.Contains(name) OrElse IsDBNull(row(name)) Then Return ""
+        Return Convert.ToString(row(name))
+    End Function
+
     Private Shared Function MapRow(row As DataRow) As AppUser
         Return New AppUser With {
-            .Username = Convert.ToString(row("username")),
-            .PasswordHash = Convert.ToString(row("password")),
-            .SecurityAnswerHash = Convert.ToString(row("security_answer")),
-            .FullName = Convert.ToString(row("full_name")),
-            .DisplayName = Convert.ToString(row("display_name")),
-            .Age = Convert.ToString(row("age")),
-            .Gender = Convert.ToString(row("gender")),
-            .CourseSection = Convert.ToString(row("course_section")),
-            .Address = Convert.ToString(row("address")),
-            .StudentNo = Convert.ToString(row("student_no")),
-            .ContactNo = Convert.ToString(row("contact_no")),
-            .PhotoPath = Convert.ToString(row("photo_path")),
-            .UserType = If(IsDBNull(row("user_type")), 0, Convert.ToInt32(row("user_type")))
+            .Username = Col(row, "username"),
+            .PasswordHash = Col(row, "password"),
+            .SecurityAnswerHash = Col(row, "security_answer"),
+            .FullName = Col(row, "full_name"),
+            .DisplayName = Col(row, "display_name"),
+            .Age = Col(row, "age"),
+            .Gender = Col(row, "gender"),
+            .CourseSection = Col(row, "course_section"),
+            .Address = Col(row, "address"),
+            .StudentNo = Col(row, "student_no"),
+            .ContactNo = Col(row, "contact_no"),
+            .PhotoPath = Col(row, "photo_path"),
+            .Email = Col(row, "email"),
+            .Birthday = Col(row, "birthday"),
+            .Nationality = Col(row, "nationality"),
+            .YearLevel = Col(row, "year_level"),
+            .GuardianName = Col(row, "guardian_name"),
+            .FirstName = Col(row, "first_name"),
+            .MiddleName = Col(row, "middle_name"),
+            .LastName = Col(row, "last_name"),
+            .UserType = If(Not row.Table.Columns.Contains("user_type") OrElse IsDBNull(row("user_type")), 0, Convert.ToInt32(row("user_type")))
         }
     End Function
 
@@ -166,7 +187,20 @@ Public NotInheritable Class UserStore
         CONNECT.AddParam("@student_no", If(updated.StudentNo, ""))
         CONNECT.AddParam("@contact_no", If(updated.ContactNo, ""))
         CONNECT.AddParam("@photo_path", If(updated.PhotoPath, ""))
+        CONNECT.AddParam("@email", If(updated.Email, ""))
+        CONNECT.AddParam("@birthday", If(updated.Birthday, ""))
+        CONNECT.AddParam("@nationality", If(updated.Nationality, ""))
+        CONNECT.AddParam("@year_level", If(updated.YearLevel, ""))
+        CONNECT.AddParam("@guardian_name", If(updated.GuardianName, ""))
+        CONNECT.AddParam("@first_name", If(updated.FirstName, ""))
+        CONNECT.AddParam("@middle_name", If(updated.MiddleName, ""))
+        CONNECT.AddParam("@last_name", If(updated.LastName, ""))
         CONNECT.AddParam("@username", If(updated.Username, ""))
-        CONNECT.Query("UPDATE users SET full_name=@full_name, display_name=@display_name, age=@age, gender=@gender, course_section=@course_section, address=@address, student_no=@student_no, contact_no=@contact_no, photo_path=@photo_path WHERE username=@username")
+        CONNECT.Query(
+            "UPDATE users SET full_name=@full_name, display_name=@display_name, age=@age, gender=@gender, " &
+            "course_section=@course_section, address=@address, student_no=@student_no, contact_no=@contact_no, " &
+            "photo_path=@photo_path, email=@email, birthday=@birthday, nationality=@nationality, " &
+            "year_level=@year_level, guardian_name=@guardian_name, first_name=@first_name, " &
+            "middle_name=@middle_name, last_name=@last_name WHERE username=@username")
     End Sub
 End Class

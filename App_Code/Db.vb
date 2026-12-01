@@ -108,6 +108,31 @@ Public NotInheritable Class Db
             Using cmd As New MySqlCommand(sql, conn)
                 cmd.ExecuteNonQuery()
             End Using
+            EnsureUserExtraColumns(conn)
+        End Using
+    End Sub
+
+    Private Shared Sub EnsureUserExtraColumns(conn As MySqlConnection)
+        EnsureColumn(conn, "users", "email", "VARCHAR(120) NULL")
+        EnsureColumn(conn, "users", "birthday", "VARCHAR(40) NULL")
+        EnsureColumn(conn, "users", "nationality", "VARCHAR(80) NULL")
+        EnsureColumn(conn, "users", "year_level", "VARCHAR(40) NULL")
+        EnsureColumn(conn, "users", "guardian_name", "VARCHAR(120) NULL")
+        EnsureColumn(conn, "users", "first_name", "VARCHAR(80) NULL")
+        EnsureColumn(conn, "users", "middle_name", "VARCHAR(80) NULL")
+        EnsureColumn(conn, "users", "last_name", "VARCHAR(80) NULL")
+    End Sub
+
+    Private Shared Sub EnsureColumn(conn As MySqlConnection, tableName As String, columnName As String, definition As String)
+        Using check As New MySqlCommand(
+            "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME=@t AND COLUMN_NAME=@c", conn)
+            check.Parameters.AddWithValue("@t", tableName)
+            check.Parameters.AddWithValue("@c", columnName)
+            Dim count = Convert.ToInt32(check.ExecuteScalar())
+            If count > 0 Then Return
+        End Using
+        Using alter As New MySqlCommand("ALTER TABLE `" & tableName & "` ADD COLUMN `" & columnName & "` " & definition, conn)
+            alter.ExecuteNonQuery()
         End Using
     End Sub
 End Class

@@ -39,7 +39,7 @@ Partial Class LoginPage
             Return
         End If
 
-        FormsAuthentication.SetAuthCookie(user, chkRemember.Checked)
+        FormsAuthentication.SetAuthCookie(user, False)
         Response.Redirect("~/PersonalInfo.aspx")
     End Sub
 End Class

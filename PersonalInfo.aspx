@@ -1,21 +1,58 @@
 <%@ Page Title="Personal Info" Language="VB" MasterPageFile="~/Site.master" AutoEventWireup="true" CodeFile="PersonalInfo.aspx.vb" Inherits="PersonalInfoPage" %>
 
+<asp:Content ID="HeadExtras" ContentPlaceHolderID="HeadContent" runat="server">
+  <style>
+    .pi-tabs-wrap { margin-bottom: 18px; }
+    .pi-tabs {
+      display: flex; gap: 28px; align-items: flex-end;
+      border-bottom: 1px solid #e6e2dc; padding: 0 4px;
+    }
+    .pi-tab {
+      appearance: none; background: none; border: 0; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 2px 14px; margin-bottom: -1px;
+      font-family: "DM Sans", "Segoe UI", sans-serif;
+      font-size: 15px; font-weight: 600; color: #9a948c;
+      border-bottom: 3px solid transparent; transition: color .15s, border-color .15s;
+    }
+    .pi-tab svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .pi-tab:hover { color: #5c554c; }
+    .pi-tab.active { color: #1f1c19; border-bottom-color: #1f1c19; font-weight: 700; }
+    .pi-tab-panel[hidden] { display: none !important; }
+    #tabPortfolio .folio-flat { margin-top: 6px; }
+  </style>
+</asp:Content>
+
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
+  <div class="pi-tabs-wrap">
+    <div class="pi-tabs" role="tablist" aria-label="Personal Info sections">
+      <button type="button" class="pi-tab active" role="tab" aria-selected="true" data-tab="portfolio" id="btnTabPortfolio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19.5c1.6-3.2 4-4.8 6.5-4.8s4.9 1.6 6.5 4.8"/></svg>
+        Portfolio
+      </button>
+      <button type="button" class="pi-tab" role="tab" aria-selected="false" data-tab="form" id="btnTabForm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8a2 2 0 0 1 2 2v14l-6-3-6 3V6a2 2 0 0 1 2-2z"/><path d="M10 9h4"/><path d="M10 13h4"/></svg>
+        Personal Information
+      </button>
+    </div>
+  </div>
+
+  <div id="tabPortfolio" class="pi-tab-panel" role="tabpanel">
   <div class="folio folio-flat">
     <!-- Hero -->
     <section class="folio-hero">
       <div class="folio-hero-copy">
-        <div class="folio-kicker">4TH-YEAR BSIT STUDENT - DATAMEX COLLEGE OF SAINT ADELINE - DEPED VALENZUELA SDO</div>
-        <h1>Hi, I'm Joshua Trajano</h1>
-        <p class="folio-bio">Full-stack developer building business systems, web apps, and games. Currently a Web Developer Intern at DepEd Valenzuela SDO.</p>
+        <div class="folio-kicker"><asp:Literal ID="litFolioKicker" runat="server" /></div>
+        <h1>Hi, I'm <asp:Literal ID="litFolioName" runat="server" /></h1>
+        <p class="folio-bio"><asp:Literal ID="litFolioBio" runat="server" /></p>
         <div class="folio-stats">
           <div><strong>11</strong><span>Projects</span></div>
-          <div><strong>4th</strong><span>Year BSIT</span></div>
-          <div><strong>2027</strong><span>Expected grad</span></div>
+          <div><strong><asp:Literal ID="litFolioYearStat" runat="server" Text="4th" /></strong><span>Year</span></div>
+          <div><strong><asp:Literal ID="litFolioCourseStat" runat="server" Text="BSIT" /></strong><span>Course</span></div>
         </div>
       </div>
       <div class="folio-hero-media">
-        <img src="<%= ResolveUrl("~/Content/joshua-profile.png") %>" alt="Joshua Trajano" class="folio-avatar" />
+        <asp:Image ID="imgFolioAvatar" runat="server" CssClass="folio-avatar" AlternateText="Profile photo" />
         <img src="<%= ResolveUrl("~/Content/dcsa-logo.png") %>" alt="Datamex College of Saint Adeline" class="folio-school" />
       </div>
     </section>
@@ -26,7 +63,7 @@
         <section class="folio-block">
           <div class="folio-label">ABOUT</div>
           <h2>Builder first. Systems second.</h2>
-          <p>Joshua Trajano - 4th Year Undergraduate in Bachelor of Science in Information Technology at Datamex College of Saint Adeline. Currently a Web Developer Intern at DepEd Valenzuela SDO.</p>
+          <p><asp:Literal ID="litFolioAbout" runat="server" /></p>
         </section>
 
         <!-- Work -->
@@ -95,7 +132,7 @@
           <div class="folio-row">
             <div>
               <strong>Bachelor of Science in Information Technology</strong>
-              <div class="folio-muted">Datamex College of Saint Adeline - 4th Year Undergraduate</div>
+              <div class="folio-muted">Datamex College of Saint Adeline - <asp:Literal ID="litFolioEducation" runat="server" /></div>
             </div>
             <span>2023 - Present</span>
           </div>
@@ -194,13 +231,195 @@
 
         <section class="folio-side-block folio-contact-card">
           <div class="folio-label">QUICK DETAILS</div>
-          <p><strong>Age</strong> 19</p>
-          <p><strong>Course</strong> BSIT 4A</p>
-          <p><strong>Student No.</strong> 1440</p>
-          <p><strong>Contact</strong> 09349297178</p>
-          <p><strong>Address</strong> 5225 Demetillo st. Valenzuela City</p>
+          <p><strong>Full name</strong> <asp:Literal ID="litQdName" runat="server" /></p>
+          <p><strong>Age</strong> <asp:Literal ID="litQdAge" runat="server" /></p>
+          <p><strong>Gender</strong> <asp:Literal ID="litQdGender" runat="server" /></p>
+          <p><strong>Birthday</strong> <asp:Literal ID="litQdBirthday" runat="server" /></p>
+          <p><strong>Course</strong> <asp:Literal ID="litQdCourse" runat="server" /></p>
+          <p><strong>Year level</strong> <asp:Literal ID="litQdYear" runat="server" /></p>
+          <p><strong>Student No.</strong> <asp:Literal ID="litQdStudent" runat="server" /></p>
+          <p><strong>Contact</strong> <asp:Literal ID="litQdContact" runat="server" /></p>
+          <p><strong>Email</strong> <asp:Literal ID="litQdEmail" runat="server" /></p>
+          <p><strong>Nationality</strong> <asp:Literal ID="litQdNationality" runat="server" /></p>
+          <p><strong>Guardian</strong> <asp:Literal ID="litQdGuardian" runat="server" /></p>
+          <p><strong>Address</strong> <asp:Literal ID="litQdAddress" runat="server" /></p>
         </section>
       </aside>
     </div>
   </div>
+  </div>
+
+  <div id="tabForm" class="pi-tab-panel" hidden>
+    <div class="folio folio-flat pi-form-folio">
+      <section class="folio-hero pi-form-hero">
+        <div class="folio-hero-copy">
+          <div class="folio-kicker">ACTIVITY #2 · ASP PERSONAL INFORMATION FORM</div>
+          <h1>Update your details</h1>
+          <p class="folio-bio">Fill out at least 10 fields, then submit. Your results show as a table on the right — and your Portfolio updates automatically.</p>
+        </div>
+        <div class="pi-photo-line">
+          <asp:Image ID="imgPhoto" runat="server" CssClass="pi-form-avatar" AlternateText="Profile photo" />
+          <div class="pi-photo-meta">
+            <div class="folio-label">Profile photo</div>
+            <asp:FileUpload ID="fuPhoto" runat="server" CssClass="pi-file" />
+            <div class="folio-muted" style="font-size:12px;margin-top:8px;">JPG, PNG, GIF, or WEBP · max 2MB</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="folio-grid pi-form-grid">
+        <div class="folio-main">
+          <section class="folio-block">
+            <div class="folio-label">NAME</div>
+            <div class="grid-2">
+              <div class="field">
+                <label>1. First name</label>
+                <asp:TextBox ID="txtFirstName" runat="server" CssClass="input line-input" placeholder="Joshua" />
+              </div>
+              <div class="field">
+                <label>2. Middle name</label>
+                <asp:TextBox ID="txtMiddleName" runat="server" CssClass="input line-input" placeholder="Optional" />
+              </div>
+              <div class="field">
+                <label>3. Last name</label>
+                <asp:TextBox ID="txtLastName" runat="server" CssClass="input line-input" placeholder="Trajano" />
+              </div>
+              <div class="field">
+                <label>4. Nickname</label>
+                <asp:TextBox ID="txtNickname" runat="server" CssClass="input line-input" placeholder="Josh" />
+              </div>
+            </div>
+          </section>
+
+          <section class="folio-block">
+            <div class="folio-label">PERSONAL</div>
+            <div class="grid-2">
+              <div class="field">
+                <label>5. Age</label>
+                <asp:TextBox ID="txtAge" runat="server" CssClass="input line-input" placeholder="19" />
+              </div>
+              <div class="field">
+                <label>6. Gender</label>
+                <asp:DropDownList ID="ddlGender" runat="server" CssClass="input line-input">
+                  <asp:ListItem Text="Select gender" Value="" />
+                  <asp:ListItem Text="Male" Value="Male" />
+                  <asp:ListItem Text="Female" Value="Female" />
+                  <asp:ListItem Text="Prefer not to say" Value="Prefer not to say" />
+                </asp:DropDownList>
+              </div>
+              <div class="field">
+                <label>7. Birthday</label>
+                <asp:TextBox ID="txtBirthday" runat="server" CssClass="input line-input" TextMode="Date" />
+              </div>
+              <div class="field">
+                <label>8. Nationality</label>
+                <asp:TextBox ID="txtNationality" runat="server" CssClass="input line-input" placeholder="Filipino" />
+              </div>
+            </div>
+          </section>
+
+          <section class="folio-block">
+            <div class="folio-label">SCHOOL</div>
+            <div class="grid-2">
+              <div class="field">
+                <label>9. Student number</label>
+                <asp:TextBox ID="txtStudentNo" runat="server" CssClass="input line-input" placeholder="1440" />
+              </div>
+              <div class="field">
+                <label>10. Course &amp; section</label>
+                <asp:TextBox ID="txtCourse" runat="server" CssClass="input line-input" placeholder="BSIT 4A" />
+              </div>
+              <div class="field">
+                <label>11. Year level</label>
+                <asp:DropDownList ID="ddlYearLevel" runat="server" CssClass="input line-input">
+                  <asp:ListItem Text="Select year level" Value="" />
+                  <asp:ListItem Text="1st Year" Value="1st Year" />
+                  <asp:ListItem Text="2nd Year" Value="2nd Year" />
+                  <asp:ListItem Text="3rd Year" Value="3rd Year" />
+                  <asp:ListItem Text="4th Year" Value="4th Year" />
+                </asp:DropDownList>
+              </div>
+              <div class="field">
+                <label>12. Guardian / parent name</label>
+                <asp:TextBox ID="txtGuardian" runat="server" CssClass="input line-input" placeholder="Guardian full name" />
+              </div>
+            </div>
+          </section>
+
+          <section class="folio-block">
+            <div class="folio-label">CONTACT</div>
+            <div class="grid-2">
+              <div class="field">
+                <label>13. Contact number</label>
+                <asp:TextBox ID="txtContact" runat="server" CssClass="input line-input" placeholder="09XXXXXXXXX" />
+              </div>
+              <div class="field">
+                <label>14. Email</label>
+                <asp:TextBox ID="txtEmail" runat="server" CssClass="input line-input" placeholder="you@email.com" />
+              </div>
+            </div>
+            <div class="field" style="margin-top:4px;">
+              <label>15. Address</label>
+              <asp:TextBox ID="txtAddress" runat="server" CssClass="input line-input" placeholder="House no., street, city" />
+            </div>
+          </section>
+
+          <section class="folio-block" style="border-bottom:0;">
+            <div class="actions" style="margin-top:0;">
+              <asp:Button ID="btnSave" runat="server" Text="Submit Information" CssClass="btn btn-ink" OnClick="btnSave_Click" style="width:auto;min-width:200px;padding:0 22px;" />
+              <asp:Button ID="btnClear" runat="server" Text="Clear form" CssClass="btn btn-ghost" OnClick="btnClear_Click" CausesValidation="false" />
+            </div>
+            <div class="msg"><asp:Literal ID="litMsg" runat="server" /></div>
+          </section>
+        </div>
+
+        <aside class="folio-side">
+          <section class="folio-side-block">
+            <div class="folio-label">RESULTS TABLE</div>
+            <h3 style="font-family:'Fraunces',Georgia,serif;font-size:22px;letter-spacing:-0.02em;margin-bottom:6px;">Submitted info</h3>
+            <p class="folio-muted" style="font-size:13px;margin-bottom:14px;line-height:1.45;">Displayed as a table after you submit.</p>
+            <asp:Panel ID="pnlResults" runat="server" Visible="false">
+              <div class="pi-table-wrap">
+                <asp:Literal ID="litResultsTable" runat="server" />
+              </div>
+            </asp:Panel>
+            <asp:Panel ID="pnlEmpty" runat="server" Visible="true" CssClass="pi-empty">
+              No results yet. Fill the form and click <strong>Submit Information</strong>.
+            </asp:Panel>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+<asp:HiddenField ID="hfStayOnForm" runat="server" Value="" />
+<script type="text/javascript">
+(function () {
+  var tabs = document.querySelectorAll(".pi-tab");
+  var portfolio = document.getElementById("tabPortfolio");
+  var form = document.getElementById("tabForm");
+  var stay = document.getElementById("<%= hfStayOnForm.ClientID %>");
+
+  function show(name) {
+    var isForm = name === "form";
+    portfolio.hidden = isForm;
+    form.hidden = !isForm;
+    tabs.forEach(function (t) {
+      var on = t.getAttribute("data-tab") === name;
+      t.classList.toggle("active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () { show(t.getAttribute("data-tab")); });
+  });
+
+  // Refresh / first load → always Portfolio. Stay on form only right after submit/clear postback.
+  var initial = (stay && stay.value === "1") ? "form" : "portfolio";
+  if (stay) stay.value = "";
+  try { localStorage.removeItem("piActiveTab"); } catch (e) {}
+  show(initial);
+})();
+</script>
 </asp:Content>

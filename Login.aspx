@@ -32,8 +32,7 @@
         <div class="hint-err"><asp:Literal ID="errPass" runat="server" /></div>
       </div>
 
-      <div class="row-between">
-        <label><asp:CheckBox ID="chkRemember" runat="server" /> Remember me</label>
+      <div class="row-between" style="justify-content:flex-end;">
         <a href="ForgotPassword.aspx">Forgot password?</a>
       </div>
 
