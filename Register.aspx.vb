@@ -6,10 +6,11 @@ Partial Class RegisterPage
     Dim CONNECT As New Connection()
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
-        UserStore.EnsureSeed()
         If Request.IsAuthenticated Then
             Response.Redirect("~/PersonalInfo.aspx")
+            Return
         End If
+        Response.Redirect("~/Login.aspx?mode=signup")
     End Sub
 
     Protected Sub btnCreate_Click(sender As Object, e As EventArgs)

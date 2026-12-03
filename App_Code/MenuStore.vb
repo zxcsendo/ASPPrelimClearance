@@ -65,29 +65,93 @@ Public NotInheritable Class MenuStore
             End If
         Catch
         End Try
+        MigrateToMainOther()
         If CountItems() > 0 Then Return
-
-        Add(Make("Americano", "Coffee", 45, 40, 12))
-        Add(Make("Cafe Latte", "Coffee", 55, 35, 20))
-        Add(Make("Cappuccino", "Coffee", 55, 28, 8))
-        Add(Make("Iced Coffee", "Coffee", 50, 45, 30))
-        Add(Make("Chocolate", "Non-Coffee", 45, 30, 15))
-        Add(Make("Matcha Latte", "Non-Coffee", 60, 22, 9))
-        Add(Make("Iced Tea", "Drinks", 25, 60, 40))
-        Add(Make("Bottled Water", "Drinks", 15, 80, 55))
-        Add(Make("Burger Steak", "Meals", 75, 25, 18))
-        Add(Make("Chicken Sandwich", "Sandwich", 65, 30, 22))
-        Add(Make("Spaghetti", "Meals", 55, 20, 14))
-        Add(Make("Halo-Halo", "Desserts", 45, 18, 11))
+        SeedRoster()
     End Sub
 
-    Private Shared Function Make(name As String, cat As String, price As Decimal, stock As Integer, sold As Integer) As MenuItem
+    Public Shared Function KnownCategories() As String()
+        Return New String() {"Main Tools", "Other Tools"}
+    End Function
+
+    Private Shared Function IsMainTool(name As String) As Boolean
+        Dim n As String = If(name, "").Trim()
+        Return {"Felipe", "Turner", "Pat", "Dusty", "Squeeze", "Stretch", "Rusty", "Flicker"}.
+            Any(Function(x) String.Equals(x, n, StringComparison.OrdinalIgnoreCase))
+    End Function
+
+    Private Shared Function GroupFor(name As String) As String
+        If IsMainTool(name) Then Return "Main Tools"
+        Return "Other Tools"
+    End Function
+
+    Private Shared Sub SeedRoster()
+        Add(Make("Felipe", "Main Tools", 85, 40, 12, ToolImg("felipe")))
+        Add(Make("Turner", "Main Tools", 85, 38, 10, ToolImg("turner")))
+        Add(Make("Pat", "Main Tools", 120, 35, 14, ToolImg("pat")))
+        Add(Make("Dusty", "Main Tools", 150, 28, 9, ToolImg("dusty")))
+        Add(Make("Squeeze", "Main Tools", 95, 32, 11, ToolImg("squeeze")))
+        Add(Make("Stretch", "Main Tools", 75, 40, 16, ToolImg("stretch")))
+        Add(Make("Rusty", "Main Tools", 110, 30, 13, ToolImg("rusty")))
+        Add(Make("Flicker", "Main Tools", 90, 26, 8, ToolImg("flicker")))
+        Add(Make("Spinner", "Other Tools", 70, 34, 7, ToolImg("spinner")))
+        Add(Make("Pinzas", "Other Tools", 80, 30, 6, ToolImg("pinzas")))
+        Add(Make("Beamer", "Other Tools", 95, 24, 5, ToolImg("beamer")))
+        Add(Make("Lefty", "Other Tools", 88, 28, 9, ToolImg("lefty")))
+        Add(Make("Lily", "Other Tools", 78, 30, 8, ToolImg("lily")))
+        Add(Make("Junior", "Other Tools", 65, 36, 10, ToolImg("junior")))
+        Add(Make("Zip", "Other Tools", 72, 32, 7, ToolImg("zip")))
+        Add(Make("Sneeze", "Other Tools", 68, 28, 6, ToolImg("sneeze")))
+        Add(Make("Totts", "Other Tools", 76, 25, 4, ToolImg("totts")))
+        Add(Make("Roland", "Other Tools", 99, 22, 6, ToolImg("roland")))
+        Add(Make("Jack", "Other Tools", 105, 20, 5, ToolImg("jack")))
+    End Sub
+
+    Private Shared Function ToolImg(fileStem As String) As String
+        Return "~/Content/tools/" & fileStem & ".png"
+    End Function
+
+    Private Shared Sub MigrateToMainOther()
+        Using conn = Db.Open()
+            ' Drop old coffee / bad seed rows
+            Using delTicks As New MySqlCommand("DELETE FROM MenuItems WHERE Name='Ticks'", conn)
+                delTicks.ExecuteNonQuery()
+            End Using
+
+            Dim needs As Boolean = False
+            Using cmd As New MySqlCommand(
+                "SELECT COUNT(*) FROM MenuItems WHERE Category NOT IN ('Main Tools','Other Tools')", conn)
+                If Convert.ToInt32(cmd.ExecuteScalar()) > 0 Then needs = True
+            End Using
+            If Not needs Then Return
+
+            Dim updates As New List(Of KeyValuePair(Of String, String))
+            Using cmd As New MySqlCommand("SELECT Id, Name FROM MenuItems", conn)
+                Using r = cmd.ExecuteReader()
+                    While r.Read()
+                        updates.Add(New KeyValuePair(Of String, String)(
+                            Convert.ToString(r("Id")),
+                            GroupFor(Convert.ToString(r("Name")))))
+                    End While
+                End Using
+            End Using
+            For Each u In updates
+                Using up As New MySqlCommand("UPDATE MenuItems SET Category=@Cat WHERE Id=@Id", conn)
+                    up.Parameters.AddWithValue("@Cat", u.Value)
+                    up.Parameters.AddWithValue("@Id", u.Key)
+                    up.ExecuteNonQuery()
+                End Using
+            Next
+        End Using
+    End Sub
+
+    Private Shared Function Make(name As String, cat As String, price As Decimal, stock As Integer, sold As Integer, Optional imagePath As String = "") As MenuItem
         Return New MenuItem With {
             .Id = Guid.NewGuid().ToString("N"),
             .Name = name,
             .Category = cat,
             .Price = price,
-            .ImagePath = "",
+            .ImagePath = If(imagePath, ""),
             .Available = True,
             .Stock = stock,
             .Sold = sold
@@ -145,7 +209,76 @@ Public NotInheritable Class MenuStore
     End Function
 
     Public Shared Function Categories() As List(Of String)
-        Return LoadAll().Select(Function(x) x.Category).Where(Function(c) Not String.IsNullOrEmpty(c)).Distinct().OrderBy(Function(c) c).ToList()
+        Dim present = LoadAll().Select(Function(x) x.Category).Where(Function(c) Not String.IsNullOrEmpty(c)).Distinct().ToList()
+        Dim ordered As New List(Of String)
+        For Each known In KnownCategories()
+            If present.Any(Function(c) String.Equals(c, known, StringComparison.OrdinalIgnoreCase)) Then
+                ordered.Add(known)
+            End If
+        Next
+        For Each extra In present.OrderBy(Function(c) c)
+            If Not ordered.Any(Function(c) String.Equals(c, extra, StringComparison.OrdinalIgnoreCase)) Then
+                ordered.Add(extra)
+            End If
+        Next
+        Return ordered
+    End Function
+
+    Public Shared Function AllCategoryOptions() As List(Of String)
+        Dim opts As New List(Of String)
+        For Each known In KnownCategories()
+            opts.Add(known)
+        Next
+        For Each custom In LoadCustomCategories()
+            If Not opts.Any(Function(c) String.Equals(c, custom, StringComparison.OrdinalIgnoreCase)) Then
+                opts.Add(custom)
+            End If
+        Next
+        For Each used In LoadAll().Select(Function(x) x.Category).Where(Function(c) Not String.IsNullOrEmpty(c)).Distinct()
+            If Not opts.Any(Function(c) String.Equals(c, used, StringComparison.OrdinalIgnoreCase)) Then
+                opts.Add(used)
+            End If
+        Next
+        Return opts
+    End Function
+
+    Public Shared Function IsValidCategory(cat As String) As Boolean
+        Dim v As String = If(cat, "").Trim()
+        If v.Length = 0 Then Return False
+        Return AllCategoryOptions().Any(Function(c) String.Equals(c, v, StringComparison.OrdinalIgnoreCase))
+    End Function
+
+    Public Shared Function AddCategory(name As String) As String
+        Dim v As String = If(name, "").Trim()
+        If v.Length = 0 Then Return "Category name is required."
+        If v.Length > 80 Then Return "Category name is too long."
+        If AllCategoryOptions().Any(Function(c) String.Equals(c, v, StringComparison.OrdinalIgnoreCase)) Then
+            Return "Category already exists."
+        End If
+        Using conn = Db.Open()
+            Using cmd As New MySqlCommand("INSERT INTO ToolCategories (Name) VALUES (@Name)", conn)
+                cmd.Parameters.AddWithValue("@Name", v)
+                cmd.ExecuteNonQuery()
+            End Using
+        End Using
+        Return ""
+    End Function
+
+    Private Shared Function LoadCustomCategories() As List(Of String)
+        Dim list As New List(Of String)
+        Try
+            Using conn = Db.Open()
+                Using cmd As New MySqlCommand("SELECT Name FROM ToolCategories ORDER BY Name", conn)
+                    Using r = cmd.ExecuteReader()
+                        While r.Read()
+                            list.Add(Convert.ToString(r("Name")))
+                        End While
+                    End Using
+                End Using
+            End Using
+        Catch
+        End Try
+        Return list
     End Function
 
     Public Shared Sub Add(item As MenuItem)

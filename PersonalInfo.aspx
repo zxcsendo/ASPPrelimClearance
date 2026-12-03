@@ -4,28 +4,54 @@
   <style>
     .pi-tabs-wrap { margin-bottom: 18px; }
     .pi-tabs {
-      display: flex; gap: 28px; align-items: flex-end;
-      border-bottom: 1px solid #e6e2dc; padding: 0 4px;
+      position: relative;
+      display: inline-flex; gap: 4px; align-items: center;
+      border-bottom: 0; padding: 6px;
+      background: #ffffff;
+      border: 1px solid #D6CCC2;
+      border-radius: 999px;
+      box-shadow: 0 12px 28px rgba(80, 55, 40, 0.08);
+    }
+    .pi-tab-thumb {
+      position: absolute;
+      top: 6px; left: 6px; height: calc(100% - 12px);
+      border-radius: 999px;
+      background: #111111;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.18);
+      transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+      pointer-events: none;
     }
     .pi-tab {
-      appearance: none; background: none; border: 0; cursor: pointer;
+      position: relative; z-index: 1;
+      appearance: none; background: transparent; border: 0; cursor: pointer;
       display: inline-flex; align-items: center; gap: 8px;
-      padding: 12px 2px 14px; margin-bottom: -1px;
+      padding: 10px 16px; margin-bottom: 0;
       font-family: "DM Sans", "Segoe UI", sans-serif;
-      font-size: 15px; font-weight: 600; color: #9a948c;
-      border-bottom: 3px solid transparent; transition: color .15s, border-color .15s;
+      font-size: 14px; font-weight: 600; color: #555555;
+      border-bottom: 0; transition: color .25s ease;
     }
     .pi-tab svg { width: 18px; height: 18px; flex-shrink: 0; }
-    .pi-tab:hover { color: #5c554c; }
-    .pi-tab.active { color: #1f1c19; border-bottom-color: #1f1c19; font-weight: 700; }
+    .pi-tab:hover { color: #000000; }
+    .pi-tab.active { color: #ffffff; font-weight: 700; }
     .pi-tab-panel[hidden] { display: none !important; }
-    #tabPortfolio .folio-flat { margin-top: 6px; }
+    .pi-tab-panel.is-in {
+      animation: tabPanelIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes tabPanelIn {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    #tabPortfolio .folio-flat { margin-top: 10px; }
   </style>
 </asp:Content>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
+  <asp:UpdatePanel ID="upPersonal" runat="server" UpdateMode="Conditional" ChildrenAsTriggers="true">
+    <ContentTemplate>
   <div class="pi-tabs-wrap">
-    <div class="pi-tabs" role="tablist" aria-label="Personal Info sections">
+    <div class="pi-tabs" role="tablist" aria-label="Personal Info sections" id="piTabs">
+      <span class="pi-tab-thumb" id="piTabThumb" aria-hidden="true"></span>
       <button type="button" class="pi-tab active" role="tab" aria-selected="true" data-tab="portfolio" id="btnTabPortfolio">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19.5c1.6-3.2 4-4.8 6.5-4.8s4.9 1.6 6.5 4.8"/></svg>
         Portfolio
@@ -393,33 +419,116 @@
   </div>
 
 <asp:HiddenField ID="hfStayOnForm" runat="server" Value="" />
+    </ContentTemplate>
+    <Triggers>
+      <asp:PostBackTrigger ControlID="btnSave" />
+    </Triggers>
+  </asp:UpdatePanel>
+
 <script type="text/javascript">
 (function () {
-  var tabs = document.querySelectorAll(".pi-tab");
-  var portfolio = document.getElementById("tabPortfolio");
-  var form = document.getElementById("tabForm");
-  var stay = document.getElementById("<%= hfStayOnForm.ClientID %>");
+  var tabKeep = "portfolio";
+  var resizeBound = false;
 
-  function show(name) {
-    var isForm = name === "form";
-    portfolio.hidden = isForm;
-    form.hidden = !isForm;
-    tabs.forEach(function (t) {
-      var on = t.getAttribute("data-tab") === name;
-      t.classList.toggle("active", on);
-      t.setAttribute("aria-selected", on ? "true" : "false");
+  function moveThumb(wrap, thumb, active) {
+    if (!wrap || !thumb || !active) return;
+    var wr = wrap.getBoundingClientRect();
+    var ar = active.getBoundingClientRect();
+    thumb.style.width = ar.width + "px";
+    thumb.style.transform = "translateX(" + (ar.left - wr.left - 6) + "px)";
+  }
+
+  function syncFolioHeights() {
+    if (window.matchMedia && window.matchMedia("(max-width: 900px)").matches) {
+      document.querySelectorAll(".folio-main").forEach(function (main) {
+        main.style.height = "";
+        main.style.maxHeight = "";
+      });
+      return;
+    }
+    document.querySelectorAll(".folio-grid").forEach(function (grid) {
+      if (grid.offsetParent === null) return;
+      var main = grid.querySelector(".folio-main");
+      var side = grid.querySelector(".folio-side");
+      if (!main || !side) return;
+      main.style.height = "";
+      main.style.maxHeight = "";
+      var h = Math.round(side.getBoundingClientRect().height);
+      if (h > 0) {
+        main.style.height = h + "px";
+        main.style.maxHeight = h + "px";
+      }
     });
   }
 
-  tabs.forEach(function (t) {
-    t.addEventListener("click", function () { show(t.getAttribute("data-tab")); });
-  });
+  function initPi() {
+    var wrap = document.getElementById("piTabs");
+    var thumb = document.getElementById("piTabThumb");
+    var tabs = document.querySelectorAll(".pi-tab");
+    var portfolio = document.getElementById("tabPortfolio");
+    var form = document.getElementById("tabForm");
+    var stay = document.querySelector('[id$="hfStayOnForm"]');
+    if (!wrap || !portfolio || !form) return;
 
-  // Refresh / first load → always Portfolio. Stay on form only right after submit/clear postback.
-  var initial = (stay && stay.value === "1") ? "form" : "portfolio";
-  if (stay) stay.value = "";
-  try { localStorage.removeItem("piActiveTab"); } catch (e) {}
-  show(initial);
+    function show(name) {
+      tabKeep = name;
+      var isForm = name === "form";
+      portfolio.hidden = isForm;
+      form.hidden = !isForm;
+      var active = null;
+      tabs.forEach(function (t) {
+        var on = t.getAttribute("data-tab") === name;
+        t.classList.toggle("active", on);
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        if (on) active = t;
+      });
+      moveThumb(wrap, thumb, active);
+      var panel = isForm ? form : portfolio;
+      if (panel) {
+        panel.classList.remove("is-in");
+        void panel.offsetWidth;
+        panel.classList.add("is-in");
+      }
+      requestAnimationFrame(function () {
+        syncFolioHeights();
+        requestAnimationFrame(syncFolioHeights);
+      });
+    }
+
+    if (!wrap.getAttribute("data-bound")) {
+      wrap.setAttribute("data-bound", "1");
+      tabs.forEach(function (t) {
+        t.addEventListener("click", function () { show(t.getAttribute("data-tab")); });
+      });
+    }
+
+    var initial = (stay && stay.value === "1") ? "form" : tabKeep;
+    if (stay) stay.value = "";
+    try { localStorage.removeItem("piActiveTab"); } catch (e) {}
+    show(initial);
+  }
+
+  function boot() { initPi(); }
+
+  if (window.Sys && Sys.Application) {
+    Sys.Application.add_load(boot);
+  } else if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+
+  if (!resizeBound) {
+    resizeBound = true;
+    window.addEventListener("resize", function () {
+      var wrap = document.getElementById("piTabs");
+      var thumb = document.getElementById("piTabThumb");
+      var active = document.querySelector(".pi-tab.active");
+      moveThumb(wrap, thumb, active);
+      syncFolioHeights();
+    });
+    window.addEventListener("load", syncFolioHeights);
+  }
 })();
 </script>
 </asp:Content>

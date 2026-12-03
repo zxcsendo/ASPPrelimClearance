@@ -6,10 +6,7 @@ Partial Class SiteMaster
     Inherits MasterPage
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
-        If Not Request.IsAuthenticated Then
-            Response.Redirect("~/Login.aspx")
-            Return
-        End If
+        btnLogout.Visible = Request.IsAuthenticated
         SetActiveNav()
     End Sub
 
@@ -19,11 +16,11 @@ Partial Class SiteMaster
 
     Private Sub SetActiveNav()
         Dim path As String = Request.AppRelativeCurrentExecutionFilePath.ToLower()
+        Mark(navLogin, path.Contains("login") OrElse path.Contains("register") OrElse path.Contains("forgotpassword"))
         Mark(navInfo, path.Contains("personalinfo"))
         Mark(navCalc, path.Contains("calculator"))
         Mark(navCard, path.Contains("profilecard"))
         Mark(navOrder, path.Contains("ordering") OrElse path.Contains("menumanage"))
-
     End Sub
 
     Private Sub Mark(a As HtmlAnchor, isActive As Boolean)

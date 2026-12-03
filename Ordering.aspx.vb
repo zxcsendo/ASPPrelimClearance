@@ -20,28 +20,6 @@ Partial Class OrderingPage
         End Set
     End Property
 
-    Private Property ActiveCat As String
-        Get
-            Dim v = TryCast(ViewState("cat"), String)
-            If String.IsNullOrEmpty(v) Then Return "All"
-            Return v
-        End Get
-        Set(value As String)
-            ViewState("cat") = value
-        End Set
-    End Property
-
-    Private Property OrderType As String
-        Get
-            Dim v = TryCast(Session("orderType"), String)
-            If String.IsNullOrEmpty(v) Then Return "Dine In"
-            Return v
-        End Get
-        Set(value As String)
-            Session("orderType") = value
-        End Set
-    End Property
-
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
         CType(Master, SiteMaster).SetTitle("Ordering System")
         MenuStore.EnsureSeed()
@@ -49,32 +27,31 @@ Partial Class OrderingPage
             BindCats()
             BindMenu()
             BindCart()
-            RefreshOptCss()
-        Else
-            RefreshOptCss()
+            pnlReceipt.Visible = False
         End If
     End Sub
-
-    Protected Function CatCss(nameObj As Object) As String
-        Dim name As String = Convert.ToString(nameObj)
-        If String.Equals(name, ActiveCat, StringComparison.OrdinalIgnoreCase) Then
-            Return "shop-cat active"
-        End If
-        Return "shop-cat"
-    End Function
 
     Protected Function AvailCss(canOrderObj As Object) As String
         If Convert.ToBoolean(canOrderObj) Then Return "shop-status ok"
         Return "shop-status bad"
     End Function
 
-    Protected Function ImageHtml(pathObj As Object, nameObj As Object) As String
+    Protected Function ImageHtml(pathObj As Object, nameObj As Object, Optional catObj As Object = Nothing) As String
         Dim path As String = Convert.ToString(pathObj)
-        Dim name As String = Server.HtmlEncode(Convert.ToString(nameObj))
+        Dim rawName As String = Convert.ToString(nameObj)
+        Dim name As String = Server.HtmlEncode(rawName)
+        Dim cat As String = Server.HtmlEncode(Convert.ToString(catObj)).ToLowerInvariant()
         If String.IsNullOrEmpty(path) Then
-            Return "<div class=""shop-ph"" title=""" & name & """></div>"
+            Dim tone As String = "blend"
+            If cat.Contains("wrench") OrElse cat.Contains("drill") OrElse cat.Contains("hammer") Then
+                tone = "espresso"
+            ElseIf cat.Contains("saw") OrElse cat.Contains("vacuum") OrElse cat.Contains("storage") Then
+                tone = "matcha"
+            End If
+            Dim initial As String = If(String.IsNullOrEmpty(rawName), "C", Server.HtmlEncode(rawName.Substring(0, 1).ToUpperInvariant()))
+            Return "<div class=""shop-ph shop-ph-" & tone & """ title=""" & name & """><span>" & initial & "</span></div>"
         End If
-        Return "<img src=""" & ResolveUrl(path) & """ alt=""" & name & """ />"
+        Return "<img class=""shop-item-img"" src=""" & ResolveUrl(path) & "?v=5"" alt=""" & name & """ />"
     End Function
 
     Protected Function SearchKey(nameObj As Object, catObj As Object) As String
@@ -92,18 +69,17 @@ Partial Class OrderingPage
     End Sub
 
     Private Sub BindMenu()
-        Dim items = MenuStore.LoadAll().AsEnumerable()
-        If Not String.Equals(ActiveCat, "All", StringComparison.OrdinalIgnoreCase) Then
-            items = items.Where(Function(x) String.Equals(x.Category, ActiveCat, StringComparison.OrdinalIgnoreCase))
-        End If
-
-        Dim list = items.OrderBy(Function(x) x.Category).ThenBy(Function(x) x.Name).ToList()
+        ' Bind full roster; client filter + client pagination show 8 at a time.
+        Dim list = MenuStore.LoadAll().OrderBy(Function(x) x.Category).ThenBy(Function(x) x.Name).ToList()
         rptMenu.DataSource = list
         rptMenu.DataBind()
         pnlEmptyMenu.Visible = (list.Count = 0)
-        litSection.Text = If(String.Equals(ActiveCat, "All", StringComparison.OrdinalIgnoreCase), "All menu", ActiveCat)
     End Sub
 
+    Private Class CatRow
+        Public Property Name As String
+        Public Property Code As String
+    End Class
 
     Private Sub BindCart()
         rptCart.DataSource = Cart
@@ -116,16 +92,14 @@ Partial Class OrderingPage
         litTotal.Text = subtotal.ToString("0.00")
     End Sub
 
-    Private Sub RefreshOptCss()
-        btnDine.CssClass = If(OrderType = "Dine In", "shop-seg-btn active", "shop-seg-btn")
-        btnTake.CssClass = If(OrderType = "Take Out", "shop-seg-btn active", "shop-seg-btn")
-    End Sub
-
-    Protected Sub rptCats_ItemCommand(source As Object, e As RepeaterCommandEventArgs)
-        If e.CommandName <> "Cat" Then Return
-        ActiveCat = Convert.ToString(e.CommandArgument)
-        BindCats()
-        BindMenu()
+    Private Sub BindReceipt()
+        rptReceipt.DataSource = Cart
+        rptReceipt.DataBind()
+        Dim count As Integer = Cart.Sum(Function(x) x.Qty)
+        Dim subtotal As Decimal = Cart.Sum(Function(x) x.LineTotal)
+        litRcptItems.Text = count.ToString()
+        litRcptSub.Text = subtotal.ToString("0.00")
+        litRcptTotal.Text = subtotal.ToString("0.00")
     End Sub
 
     Private Function CartQty(id As String) As Integer
@@ -194,18 +168,23 @@ Partial Class OrderingPage
         BindCart()
     End Sub
 
-    Protected Sub btnDine_Click(sender As Object, e As EventArgs)
-        OrderType = "Dine In"
-        RefreshOptCss()
-    End Sub
-
-    Protected Sub btnTake_Click(sender As Object, e As EventArgs)
-        OrderType = "Take Out"
-        RefreshOptCss()
-    End Sub
-
     Protected Sub btnCheckout_Click(sender As Object, e As EventArgs)
         If Cart.Count = 0 Then
+            litMsg.Text = "<span class='err'>Your bag is empty.</span>"
+            Return
+        End If
+        BindReceipt()
+        pnlReceipt.Visible = True
+        litMsg.Text = ""
+    End Sub
+
+    Protected Sub btnCancelBuy_Click(sender As Object, e As EventArgs)
+        pnlReceipt.Visible = False
+    End Sub
+
+    Protected Sub btnConfirmBuy_Click(sender As Object, e As EventArgs)
+        If Cart.Count = 0 Then
+            pnlReceipt.Visible = False
             litMsg.Text = "<span class='err'>Your bag is empty.</span>"
             Return
         End If
@@ -214,6 +193,7 @@ Partial Class OrderingPage
             Dim menu = MenuStore.GetById(c.Id)
             If menu Is Nothing OrElse c.Qty > menu.Stock Then
                 litMsg.Text = "<span class='err'>Stock changed for " & Server.HtmlEncode(c.Name) & ". Update your bag.</span>"
+                pnlReceipt.Visible = False
                 BindMenu()
                 BindCart()
                 Return
@@ -223,6 +203,7 @@ Partial Class OrderingPage
         For Each c In Cart
             If Not MenuStore.ConsumeStock(c.Id, c.Qty) Then
                 litMsg.Text = "<span class='err'>Could not complete order. Check stock.</span>"
+                pnlReceipt.Visible = False
                 BindMenu()
                 BindCart()
                 Return
@@ -243,20 +224,21 @@ Partial Class OrderingPage
         If Context IsNot Nothing AndAlso Context.User IsNot Nothing AndAlso Context.User.Identity IsNot Nothing Then
             userName = Context.User.Identity.Name
         End If
-        Dim orderId As Integer = OrderStore.PlaceOrder(userName, OrderType, "Cash", lines)
+        Dim orderId As Integer = OrderStore.PlaceOrder(userName, "Counter", "Cash", lines)
 
         Dim total As Decimal = Cart.Sum(Function(x) x.LineTotal)
-        Dim msg As String = "Order #" & orderId.ToString() & " saved to database (" & OrderType & " / Cash). Total: P" & total.ToString("0.00")
+        Dim msg As String = "Order #" & orderId.ToString() & " saved (Cash). Total: P" & total.ToString("0.00")
         Cart = New List(Of CartItem)()
+        pnlReceipt.Visible = False
         BindMenu()
         BindCart()
         litMsg.Text = "<span class='ok'>" & Server.HtmlEncode(msg) & "</span>"
     End Sub
 
-
     Protected Sub btnClear_Click(sender As Object, e As EventArgs)
         Cart = New List(Of CartItem)()
+        pnlReceipt.Visible = False
         BindCart()
-        litMsg.Text = "<span class='ok'>Bag cleared.</span>"
+        litMsg.Text = "<span class='ok'>Toolbox cleared.</span>"
     End Sub
 End Class

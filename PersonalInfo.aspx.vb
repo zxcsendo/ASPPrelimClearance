@@ -8,12 +8,8 @@ Partial Class PersonalInfoPage
     Inherits Page
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
-        If Not (Context IsNot Nothing AndAlso Context.User IsNot Nothing AndAlso Context.User.Identity IsNot Nothing AndAlso Context.User.Identity.IsAuthenticated) Then
-            Response.Redirect("~/Login.aspx")
-            Return
-        End If
-
         CType(Master, SiteMaster).SetTitle("Personal Info")
+        UserStore.EnsureSeed()
 
         If Not IsPostBack Then
             hfStayOnForm.Value = ""
@@ -23,6 +19,13 @@ Partial Class PersonalInfoPage
             hfStayOnForm.Value = "1"
         End If
     End Sub
+
+    Private Function CurrentUsername() As String
+        If Context IsNot Nothing AndAlso Context.User IsNot Nothing AndAlso Context.User.Identity IsNot Nothing AndAlso Context.User.Identity.IsAuthenticated Then
+            Return Context.User.Identity.Name
+        End If
+        Return "joshua"
+    End Function
 
     Private Shared Function JoinName(first As String, middle As String, last As String) As String
         Dim parts As New List(Of String)
@@ -61,7 +64,7 @@ Partial Class PersonalInfoPage
     End Sub
 
     Private Sub LoadProfile()
-        Dim u = UserStore.Find(Context.User.Identity.Name)
+        Dim u = UserStore.Find(CurrentUsername())
         If u Is Nothing Then Return
 
         SplitIntoNameFields(u.FullName, u.FirstName, u.MiddleName, u.LastName)
@@ -161,6 +164,11 @@ Partial Class PersonalInfoPage
 
     Protected Sub btnSave_Click(sender As Object, e As EventArgs)
         litMsg.Text = ""
+        If Not (Context IsNot Nothing AndAlso Context.User IsNot Nothing AndAlso Context.User.Identity IsNot Nothing AndAlso Context.User.Identity.IsAuthenticated) Then
+            litMsg.Text = "<span class='err'>Sign in from the Login tab to save changes.</span>"
+            Return
+        End If
+
         Dim username As String = Context.User.Identity.Name
         Dim existing = UserStore.Find(username)
         If existing Is Nothing Then

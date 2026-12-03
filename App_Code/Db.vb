@@ -102,6 +102,9 @@ Public NotInheritable Class Db
             "Expression VARCHAR(200) NOT NULL," &
             "ResultValue VARCHAR(100) NOT NULL," &
             "CreatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP" &
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;" &
+            "CREATE TABLE IF NOT EXISTS ToolCategories (" &
+            "Name VARCHAR(80) NOT NULL PRIMARY KEY" &
             ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;"
 
         Using conn = Open()

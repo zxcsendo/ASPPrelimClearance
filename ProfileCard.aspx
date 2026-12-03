@@ -22,21 +22,21 @@
             <asp:TextBox ID="txtAge" runat="server" CssClass="input input-line" placeholder="e.g. 18" />
           </div>
           <div class="pc-field">
-            <label class="mm-label" for="<%= fuVoterPhoto.ClientID %>">Voter Photo</label>
-            <asp:FileUpload ID="fuVoterPhoto" runat="server" CssClass="pc-file" accept=".jpg,.jpeg,.png,.gif,.webp" />
+            <label class="mm-label" for="pcVoterPhoto">Voter Photo</label>
+            <input type="file" id="pcVoterPhoto" class="pc-file" accept=".jpg,.jpeg,.png,.gif,.webp" />
           </div>
           <div class="pc-actions">
-            <asp:Button ID="btnGenerate" runat="server" Text="Generate Profile" CssClass="btn btn-soft" OnClick="btnGenerate_Click" />
+            <button type="button" id="btnGeneratePc" class="btn btn-soft">Generate Profile</button>
           </div>
         </div>
-        <div class="msg"><asp:Literal ID="litMsg" runat="server" /></div>
+        <div class="msg" id="pcMsg"></div>
       </div>
 
       <div class="pc-right">
         <div class="pc-kicker">Generated Cards</div>
         <div class="id-duo id-trio">
           <!-- VOTER ID -->
-          <asp:Panel ID="pnlProfile" runat="server" CssClass="vid vid-empty">
+          <div id="pnlProfile" class="vid vid-empty">
             <div class="vid-top">
               <div class="vid-seal">VE</div>
               <div class="vid-head">
@@ -47,34 +47,34 @@
 
             <div class="vid-body">
               <div class="vid-photo-wrap">
-                <asp:Image ID="imgVoterPhoto" runat="server" CssClass="vid-photo" AlternateText="Voter photo" Visible="false" />
-                <div class="vid-photo-blank" id="vidPhotoBlank" runat="server"></div>
+                <img id="imgVoterPhoto" class="vid-photo" alt="Voter photo" style="display:none;" />
+                <div class="vid-photo-blank" id="vidPhotoBlank"></div>
               </div>
               <div class="vid-meta">
                 <div class="vid-label">FULL NAME</div>
-                <div class="vid-name"><asp:Literal ID="litGenName" runat="server" Text="—" /></div>
+                <div class="vid-name" id="litGenName">—</div>
                 <div class="vid-grid">
                   <div>
                     <div class="vid-label">AGE</div>
-                    <div class="vid-val"><asp:Literal ID="litGenAge" runat="server" Text="—" /></div>
+                    <div class="vid-val" id="litGenAge">—</div>
                   </div>
                   <div>
                     <div class="vid-label">CARD NO.</div>
-                    <div class="vid-val"><asp:Literal ID="litVoterNo" runat="server" Text="—" /></div>
+                    <div class="vid-val" id="litVoterNo">—</div>
                   </div>
                 </div>
               </div>
             </div>
 
             <div class="vid-status-wrap">
-              <asp:Label ID="lblStatus" runat="server" CssClass="vid-status vid-wait" Text="Generate a profile to fill this card" />
+              <span id="lblStatus" class="vid-status vid-wait">Generate a profile to fill this card</span>
             </div>
 
             <div class="vid-foot">
               <span>FOR ACADEMIC DEMO ONLY</span>
               <span>S.Y. 2025–2026</span>
             </div>
-          </asp:Panel>
+          </div>
 
           <!-- SCHOOL ID FRONT -->
           <div class="sid sid-front">
@@ -142,4 +142,115 @@
       </div>
     </div>
   </div>
+
+  <script type="text/javascript">
+  (function () {
+    var nameInput = document.getElementById('<%= txtStudentName.ClientID %>');
+    var ageInput = document.getElementById('<%= txtAge.ClientID %>');
+    var fileInput = document.getElementById('pcVoterPhoto');
+    var btn = document.getElementById('btnGeneratePc');
+    var msg = document.getElementById('pcMsg');
+    var panel = document.getElementById('pnlProfile');
+    var genName = document.getElementById('litGenName');
+    var genAge = document.getElementById('litGenAge');
+    var voterNo = document.getElementById('litVoterNo');
+    var status = document.getElementById('lblStatus');
+    var photo = document.getElementById('imgVoterPhoto');
+    var blank = document.getElementById('vidPhotoBlank');
+    var photoUrl = '';
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function resetCard() {
+      genName.textContent = '—';
+      genAge.textContent = '—';
+      voterNo.textContent = '—';
+      status.textContent = 'Generate a profile to fill this card';
+      status.className = 'vid-status vid-wait';
+      panel.className = 'vid vid-empty';
+      photo.style.display = 'none';
+      photo.removeAttribute('src');
+      blank.style.display = '';
+    }
+
+    function applyPhoto(url) {
+      if (url) {
+        photo.src = url;
+        photo.style.display = '';
+        blank.style.display = 'none';
+      } else {
+        photo.style.display = 'none';
+        photo.removeAttribute('src');
+        blank.style.display = '';
+      }
+    }
+
+    if (fileInput) {
+      fileInput.addEventListener('change', function () {
+        var f = fileInput.files && fileInput.files[0];
+        if (!f) { photoUrl = ''; return; }
+        if (f.size > 2 * 1024 * 1024) {
+          msg.innerHTML = "<span class='err'>Image too large (max 2MB).</span>";
+          fileInput.value = '';
+          photoUrl = '';
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          photoUrl = e.target.result;
+          msg.innerHTML = '';
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+
+    function generate() {
+      msg.innerHTML = '';
+      var studentName = (nameInput.value || '').replace(/^\s+|\s+$/g, '');
+      var age = parseInt((ageInput.value || '').replace(/^\s+|\s+$/g, ''), 10);
+
+      if (!studentName) {
+        msg.innerHTML = "<span class='err'>Enter student name.</span>";
+        resetCard();
+        return;
+      }
+      if (!isFinite(age) || age < 0 || age > 120) {
+        msg.innerHTML = "<span class='err'>Enter a valid age.</span>";
+        resetCard();
+        return;
+      }
+
+      var hash = 0;
+      for (var i = 0; i < studentName.length; i++) {
+        hash = ((hash << 5) - hash) + studentName.charCodeAt(i);
+        hash |= 0;
+      }
+      var yy = String(new Date().getFullYear()).slice(-2);
+      var no = 'VE-' + yy + '-' + String(Math.abs(hash % 10000) + 10000).slice(-4);
+
+      genName.textContent = studentName;
+      genAge.textContent = String(age);
+      voterNo.textContent = no;
+      applyPhoto(photoUrl);
+
+      if (age >= 18) {
+        status.textContent = 'Status: Eligible to Vote';
+        status.className = 'vid-status vid-ok';
+        panel.className = 'vid vid-eligible';
+      } else {
+        status.textContent = 'Status: Minor';
+        status.className = 'vid-status vid-no';
+        panel.className = 'vid vid-minor';
+      }
+
+      panel.classList.remove('is-in');
+      void panel.offsetWidth;
+      panel.classList.add('is-in');
+    }
+
+    if (btn) btn.addEventListener('click', generate);
+  })();
+  </script>
 </asp:Content>

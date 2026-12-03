@@ -10,14 +10,10 @@ Partial Class CalcHistoryApiPage
         Response.Cache.SetCacheability(HttpCacheability.NoCache)
 
         Dim principal = HttpContext.Current.User
-        If principal Is Nothing OrElse principal.Identity Is Nothing OrElse Not principal.Identity.IsAuthenticated Then
-            Response.StatusCode = 401
-            Response.Write("{""ok"":false,""error"":""login required""}")
-            HttpContext.Current.ApplicationInstance.CompleteRequest()
-            Return
+        Dim userName As String = "guest"
+        If principal IsNot Nothing AndAlso principal.Identity IsNot Nothing AndAlso principal.Identity.IsAuthenticated AndAlso Not String.IsNullOrEmpty(principal.Identity.Name) Then
+            userName = principal.Identity.Name
         End If
-
-        Dim userName As String = principal.Identity.Name
         Dim action As String = Convert.ToString(Request("action")).ToLower()
 
         Try
