@@ -6,7 +6,8 @@ Imports System.IO
 Imports System.Linq
 
 ''' <summary>
-''' Makes solid / near-edge backgrounds transparent for inventory uploads.
+''' Gentle studio-background cleanup for inventory uploads.
+''' Edge-connected flood only + texture guard so white midsoles / mesh stay intact.
 ''' Always outputs PNG with alpha.
 ''' </summary>
 Public NotInheritable Class ImageBg
@@ -50,65 +51,39 @@ Public NotInheritable Class ImageBg
     End Function
 
     Private Shared Function ProcessBitmap(src As Bitmap) As Bitmap
-        ' Work on a 32bpp ARGB copy
         Dim bmp As New Bitmap(src.Width, src.Height, PixelFormat.Format32bppArgb)
         Using g As Graphics = Graphics.FromImage(bmp)
+            g.CompositingMode = CompositingMode.SourceCopy
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic
             g.Clear(Color.Transparent)
             g.DrawImage(src, 0, 0, src.Width, src.Height)
         End Using
 
-        ' Light frame strip (screenshots sometimes have thin borders)
-        Dim crop As Integer = Math.Max(1, Math.Min(bmp.Width, bmp.Height) \ 80)
-        If crop > 0 AndAlso bmp.Width > crop * 2 AndAlso bmp.Height > crop * 2 Then
-            Dim cropped As New Bitmap(bmp.Width - crop * 2, bmp.Height - crop * 2, PixelFormat.Format32bppArgb)
-            Using g As Graphics = Graphics.FromImage(cropped)
-                g.DrawImage(bmp, New Rectangle(0, 0, cropped.Width, cropped.Height),
-                            New Rectangle(crop, crop, cropped.Width, cropped.Height), GraphicsUnit.Pixel)
-            End Using
-            bmp.Dispose()
-            bmp = cropped
-        End If
-
         Dim w As Integer = bmp.Width
         Dim h As Integer = bmp.Height
-        Dim samples As Color() = {
-            bmp.GetPixel(2, 2),
-            bmp.GetPixel(w - 3, 2),
-            bmp.GetPixel(2, h - 3),
-            bmp.GetPixel(w - 3, h - 3)
-        }
+        If w < 8 OrElse h < 8 Then Return bmp
 
-        Dim blackish As Integer = samples.Where(Function(c) c.R < 40 AndAlso c.G < 40 AndAlso c.B < 40).Count()
-        Dim isBlack As Boolean = blackish >= 3
+        ' Sample a thicker corner patch so one bright pixel doesn't skew avg
+        Dim samples As New List(Of Color)()
+        For Each corner In {
+            New Point(0, 0), New Point(w - 5, 0), New Point(0, h - 5), New Point(w - 5, h - 5)
+        }
+            For dy As Integer = 0 To 4
+                For dx As Integer = 0 To 4
+                    Dim x As Integer = Math.Min(w - 1, Math.Max(0, corner.X + dx))
+                    Dim y As Integer = Math.Min(h - 1, Math.Max(0, corner.Y + dy))
+                    samples.Add(bmp.GetPixel(x, y))
+                Next
+            Next
+        Next
+
+        Dim blackish As Integer = samples.Where(Function(c) c.R < 45 AndAlso c.G < 45 AndAlso c.B < 45).Count()
+        Dim isBlack As Boolean = blackish >= CInt(samples.Count * 0.65)
         Dim avgR As Integer = CInt(samples.Average(Function(c) CDbl(c.R)))
         Dim avgG As Integer = CInt(samples.Average(Function(c) CDbl(c.G)))
         Dim avgB As Integer = CInt(samples.Average(Function(c) CDbl(c.B)))
 
-        ' Pass 1: global key for flat black / light backgrounds
-        For y As Integer = 0 To h - 1
-            For x As Integer = 0 To w - 1
-                Dim c As Color = bmp.GetPixel(x, y)
-                If isBlack Then
-                    If c.R < 48 AndAlso c.G < 48 AndAlso c.B < 48 Then
-                        bmp.SetPixel(x, y, Color.Transparent)
-                    ElseIf c.R < 70 AndAlso c.G < 70 AndAlso c.B < 70 AndAlso (Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B)) < 12) Then
-                        Dim a As Integer = Math.Max(0, Math.Min(255, (Math.Max(c.R, Math.Max(c.G, c.B)) - 40) * 6))
-                        bmp.SetPixel(x, y, Color.FromArgb(a, c.R, c.G, c.B))
-                    End If
-                Else
-                    Dim dist As Integer = (Math.Abs(CInt(c.R) - avgR) + Math.Abs(CInt(c.G) - avgG) + Math.Abs(CInt(c.B) - avgB)) \ 3
-                    Dim mx As Integer = Math.Max(c.R, Math.Max(c.G, c.B))
-                    Dim mn As Integer = Math.Min(c.R, Math.Min(c.G, c.B))
-                    If dist < 28 AndAlso (mx - mn) < 28 AndAlso mx > 170 Then
-                        bmp.SetPixel(x, y, Color.Transparent)
-                    ElseIf dist < 40 AndAlso (mx - mn) < 20 AndAlso mx > 200 Then
-                        bmp.SetPixel(x, y, Color.Transparent)
-                    End If
-                End If
-            Next
-        Next
-
-        ' Pass 2: flood from edges for leftover bg pockets
+        ' Edge-only flood. Texture guard blocks tunneling into quilted / mesh areas.
         Dim visited(w * h - 1) As Boolean
         Dim stack As New Stack(Of Point)()
         For x As Integer = 0 To w - 1
@@ -126,8 +101,11 @@ Public NotInheritable Class ImageBg
             Dim idx As Integer = p.Y * w + p.X
             If visited(idx) Then Continue While
             visited(idx) = True
+
             Dim c As Color = bmp.GetPixel(p.X, p.Y)
             If Not IsBgPixel(c, isBlack, avgR, avgG, avgB) Then Continue While
+            If HasProductTexture(bmp, p.X, p.Y, w, h) Then Continue While
+
             bmp.SetPixel(p.X, p.Y, Color.Transparent)
             stack.Push(New Point(p.X + 1, p.Y))
             stack.Push(New Point(p.X - 1, p.Y))
@@ -135,35 +113,24 @@ Public NotInheritable Class ImageBg
             stack.Push(New Point(p.X, p.Y - 1))
         End While
 
-        ' Pass 3: trim fringe touching transparency
-        For pass As Integer = 1 To 2
-            Dim kill As New List(Of Point)()
-            For y As Integer = 0 To h - 1
-                For x As Integer = 0 To w - 1
-                    Dim c As Color = bmp.GetPixel(x, y)
-                    If c.A = 0 Then Continue For
-                    Dim nearT As Boolean = False
-                    For Each d In {New Point(1, 0), New Point(-1, 0), New Point(0, 1), New Point(0, -1)}
-                        Dim nx As Integer = x + d.X
-                        Dim ny As Integer = y + d.Y
-                        If nx >= 0 AndAlso ny >= 0 AndAlso nx < w AndAlso ny < h AndAlso bmp.GetPixel(nx, ny).A = 0 Then
-                            nearT = True
-                            Exit For
-                        End If
-                    Next
-                    If Not nearT Then Continue For
-                    Dim mx As Integer = Math.Max(c.R, Math.Max(c.G, c.B))
-                    Dim mn As Integer = Math.Min(c.R, Math.Min(c.G, c.B))
-                    If isBlack AndAlso c.R < 60 AndAlso c.G < 60 AndAlso c.B < 60 Then
-                        kill.Add(New Point(x, y))
-                    ElseIf (Not isBlack) AndAlso mx > 190 AndAlso (mx - mn) < 25 Then
-                        kill.Add(New Point(x, y))
-                    End If
-                Next
+        ' One light fringe pass — only near-exact studio bg next to already-clear pixels
+        Dim kill As New List(Of Point)()
+        For y As Integer = 1 To h - 2
+            For x As Integer = 1 To w - 2
+                Dim c As Color = bmp.GetPixel(x, y)
+                If c.A = 0 Then Continue For
+                Dim nearT As Boolean =
+                    bmp.GetPixel(x + 1, y).A = 0 OrElse bmp.GetPixel(x - 1, y).A = 0 OrElse
+                    bmp.GetPixel(x, y + 1).A = 0 OrElse bmp.GetPixel(x, y - 1).A = 0
+                If Not nearT Then Continue For
+                If HasProductTexture(bmp, x, y, w, h) Then Continue For
+                If IsExactBgFringe(c, isBlack, avgR, avgG, avgB) Then
+                    kill.Add(New Point(x, y))
+                End If
             Next
-            For Each p In kill
-                bmp.SetPixel(p.X, p.Y, Color.Transparent)
-            Next
+        Next
+        For Each p In kill
+            bmp.SetPixel(p.X, p.Y, Color.Transparent)
         Next
 
         ' Crop to opaque content + pad
@@ -185,24 +152,30 @@ Public NotInheritable Class ImageBg
 
         Dim cw As Integer = maxX - minX + 1
         Dim ch As Integer = maxY - minY + 1
-        Dim pad As Integer = 10
+        Dim pad As Integer = 12
         Dim canvas As New Bitmap(cw + pad * 2, ch + pad * 2, PixelFormat.Format32bppArgb)
         Using g As Graphics = Graphics.FromImage(canvas)
+            g.CompositingMode = CompositingMode.SourceCopy
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality
             g.Clear(Color.Transparent)
             g.DrawImage(bmp, New Rectangle(pad, pad, cw, ch),
                         New Rectangle(minX, minY, cw, ch), GraphicsUnit.Pixel)
         End Using
         bmp.Dispose()
 
-        ' Cap size for shop tiles
-        Const maxSide As Integer = 512
+        ' Keep more detail than before (was 512)
+        Const maxSide As Integer = 900
         If canvas.Width > maxSide OrElse canvas.Height > maxSide Then
             Dim scale As Double = Math.Min(maxSide / CDbl(canvas.Width), maxSide / CDbl(canvas.Height))
             Dim nw As Integer = Math.Max(1, CInt(Math.Round(canvas.Width * scale)))
             Dim nh As Integer = Math.Max(1, CInt(Math.Round(canvas.Height * scale)))
             Dim scaled As New Bitmap(nw, nh, PixelFormat.Format32bppArgb)
             Using g As Graphics = Graphics.FromImage(scaled)
+                g.CompositingMode = CompositingMode.SourceCopy
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality
+                g.SmoothingMode = SmoothingMode.HighQuality
                 g.Clear(Color.Transparent)
                 g.DrawImage(canvas, 0, 0, nw, nh)
             End Using
@@ -213,14 +186,55 @@ Public NotInheritable Class ImageBg
         Return canvas
     End Function
 
+    ''' <summary>True when neighborhood looks textured (stitching, mesh, logos) — keep it.</summary>
+    Private Shared Function HasProductTexture(bmp As Bitmap, x As Integer, y As Integer, w As Integer, h As Integer) As Boolean
+        Dim sum As Integer = 0
+        Dim sumSq As Long = 0
+        Dim n As Integer = 0
+        For dy As Integer = -1 To 1
+            For dx As Integer = -1 To 1
+                Dim nx As Integer = x + dx
+                Dim ny As Integer = y + dy
+                If nx < 0 OrElse ny < 0 OrElse nx >= w OrElse ny >= h Then Continue For
+                Dim c As Color = bmp.GetPixel(nx, ny)
+                If c.A = 0 Then Continue For
+                Dim lum As Integer = (CInt(c.R) * 3 + CInt(c.G) * 6 + CInt(c.B)) \ 10
+                sum += lum
+                sumSq += lum * lum
+                n += 1
+            Next
+        Next
+        If n < 4 Then Return False
+        Dim mean As Double = sum / CDbl(n)
+        Dim variance As Double = (sumSq / CDbl(n)) - (mean * mean)
+        ' Quilted panels / mesh usually sit well above flat studio bg
+        Return variance > 85.0
+    End Function
+
     Private Shared Function IsBgPixel(c As Color, isBlack As Boolean, avgR As Integer, avgG As Integer, avgB As Integer) As Boolean
         If c.A = 0 Then Return True
-        If isBlack Then
-            Return c.R < 55 AndAlso c.G < 55 AndAlso c.B < 55
-        End If
-        Dim dist As Integer = Math.Abs(CInt(c.R) - avgR) + Math.Abs(CInt(c.G) - avgG) + Math.Abs(CInt(c.B) - avgB)
         Dim mx As Integer = Math.Max(c.R, Math.Max(c.G, c.B))
         Dim mn As Integer = Math.Min(c.R, Math.Min(c.G, c.B))
-        Return dist < 90 AndAlso (mx - mn) < 35 AndAlso mx > 160
+        Dim sat As Integer = mx - mn
+        Dim dist As Integer = (Math.Abs(CInt(c.R) - avgR) + Math.Abs(CInt(c.G) - avgG) + Math.Abs(CInt(c.B) - avgB)) \ 3
+
+        If isBlack Then
+            ' Dark studio — only nearly-black flat pixels
+            Return c.R < 42 AndAlso c.G < 42 AndAlso c.B < 42 AndAlso sat < 12 AndAlso dist < 18
+        End If
+
+        ' Light studio — very tight match so white midsoles / uppers survive
+        Return dist < 14 AndAlso sat < 12 AndAlso mx > 200
+    End Function
+
+    Private Shared Function IsExactBgFringe(c As Color, isBlack As Boolean, avgR As Integer, avgG As Integer, avgB As Integer) As Boolean
+        Dim mx As Integer = Math.Max(c.R, Math.Max(c.G, c.B))
+        Dim mn As Integer = Math.Min(c.R, Math.Min(c.G, c.B))
+        Dim sat As Integer = mx - mn
+        Dim dist As Integer = (Math.Abs(CInt(c.R) - avgR) + Math.Abs(CInt(c.G) - avgG) + Math.Abs(CInt(c.B) - avgB)) \ 3
+        If isBlack Then
+            Return c.R < 36 AndAlso c.G < 36 AndAlso c.B < 36 AndAlso sat < 10 AndAlso dist < 12
+        End If
+        Return dist < 10 AndAlso sat < 10 AndAlso mx > 210
     End Function
 End Class

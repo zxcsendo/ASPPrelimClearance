@@ -36,15 +36,12 @@
       </div>
 
       <div class="history-panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-          <div>
-            <h4>History</h4>
-            <div class="sub">8 items per page</div>
-          </div>
-          <button type="button" class="btn btn-ghost" style="height:34px;padding:0 12px;border-radius:0;background:transparent;" onclick="clearHistory()">Clear</button>
+        <div class="history-head">
+          <h4>History</h4>
+          <button type="button" class="btn btn-ghost history-clear" onclick="clearHistory()">Clear</button>
         </div>
         <ul class="history-list" id="historyList"></ul>
-        <div class="history-empty" id="historyEmpty">No computations yet. Try 12 + 8 =</div>
+        <div class="history-empty" id="historyEmpty" hidden></div>
         <div class="history-pager" id="historyPager">
           <button type="button" class="btn btn-ghost" id="btnPrev" onclick="prevPage()">Prev</button>
           <span id="pageLabel">Page 1 / 1</span>
@@ -179,11 +176,11 @@
       list.innerHTML = '';
 
       if (!arr.length) {
-        empty.style.display = 'block';
+        if (empty) empty.hidden = true;
         pager.style.display = 'none';
         return;
       }
-      empty.style.display = 'none';
+      if (empty) empty.hidden = true;
       pager.style.display = 'flex';
 
       var pages = pageCount(arr);

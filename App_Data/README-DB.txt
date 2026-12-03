@@ -16,5 +16,7 @@ Restore on another PC (XAMPP MySQL):
 3. Confirm Web.config connection string points to:
    Server=localhost;Port=3306;Database=asp_website;Uid=root;Pwd=;CharSet=utf8mb4
 
-4. Pull this repo fully so Content/tools and Uploads/menu images exist
+4. Pull this repo fully so Content/shoes and Uploads/menu images exist
    (menu rows reference those paths).
+
+5. Or double-click App_Data\restore-db.bat after XAMPP MySQL is running.

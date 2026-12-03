@@ -37,7 +37,7 @@ CREATE TABLE `calchistory` (
   `ResultValue` varchar(100) NOT NULL,
   `CreatedAt` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`Id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -46,6 +46,7 @@ CREATE TABLE `calchistory` (
 
 LOCK TABLES `calchistory` WRITE;
 /*!40000 ALTER TABLE `calchistory` DISABLE KEYS */;
+INSERT INTO `calchistory` VALUES (6,'guest','9 + 3','12','2026-12-03 16:23:13');
 /*!40000 ALTER TABLE `calchistory` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -65,6 +66,8 @@ CREATE TABLE `menuitems` (
   `Available` tinyint(1) NOT NULL DEFAULT 1,
   `Stock` int(11) NOT NULL DEFAULT 0,
   `Sold` int(11) NOT NULL DEFAULT 0,
+  `Style` varchar(60) DEFAULT NULL,
+  `Sizes` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`Id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -75,7 +78,7 @@ CREATE TABLE `menuitems` (
 
 LOCK TABLES `menuitems` WRITE;
 /*!40000 ALTER TABLE `menuitems` DISABLE KEYS */;
-INSERT INTO `menuitems` VALUES ('13913de0c814436eb3dd892ee71dad4d','Jack','Other Tools',105.00,'~/Content/tools/jack.png',1,18,7),('26b49f38cd194f7482356d1a034bb81f','Zip','Other Tools',72.00,'~/Content/tools/zip.png',1,32,7),('34930b5a82024868b4178d3d32e88ce8','Pinzas','Other Tools',80.00,'~/Content/tools/pinzas.png',1,30,6),('36e1a18ca42441c89b9dacfd2295486f','Felipe','Main Tools',85.00,'~/Content/tools/felipe.png',1,40,12),('4f01dd6439734cd5bb37e6ac7a6d4958','Roland','Other Tools',99.00,'~/Content/tools/roland.png',1,22,6),('5609da826c714569a4082758100a1847','Beamer','Other Tools',95.00,'~/Content/tools/beamer.png',1,23,6),('6ca482cf6bd648a2a9edf7aa1a01f6ee','Pat','Main Tools',120.00,'~/Content/tools/pat.png',1,34,15),('8ec7b4c1ea4445358f864f2400d022b2','Dusty','Main Tools',150.00,'~/Content/tools/dusty.png',1,28,9),('95d2f51c76134a8c9f7fb0410a039305','Sneeze','Other Tools',68.00,'~/Content/tools/sneeze.png',1,28,6),('9a263c743b724a889f1111b177401205','Junior','Other Tools',65.00,'~/Content/tools/junior.png',1,36,10),('9bf8ab227a1844cea6c61beef3757ad6','Spinner','Other Tools',70.00,'~/Content/tools/spinner.png',1,32,9),('ae4470f2354749ceb2e0caa2eaa11154','Stretch','Main Tools',75.00,'~/Uploads/menu/ae4470f2354749ceb2e0caa2eaa11154.png',1,40,16),('b326173fc5db47cd81a40fedbc993f8a','Lily','Other Tools',78.00,'~/Uploads/menu/b326173fc5db47cd81a40fedbc993f8a.png',1,30,8),('b618307cfba24f0887af77419c1d9d07','Flicker','Main Tools',90.00,'~/Content/tools/flicker.png',1,25,9),('bb54b9d7c85c4fe7be923282d8f1cf25','Turner','Main Tools',85.00,'~/Content/tools/turner.png',1,38,10),('c7ff94a68eb6480f8b7579670e52e6e2','Squeeze','Main Tools',95.00,'~/Content/tools/squeeze.png',1,29,14),('d4036bfa63a141db8969b6fe2a64ba01','Rusty','Main Tools',110.00,'~/Content/tools/rusty.png',1,30,13),('e3da034a881c46f49ace2499ff092d7e','Lefty','Other Tools',88.00,'~/Uploads/menu/e3da034a881c46f49ace2499ff092d7e.png',1,28,9),('f1236f80c0cc429c856763ecc0aefeea','Totts','Other Tools',76.00,'~/Content/tools/totts.png',1,25,4);
+INSERT INTO `menuitems` VALUES ('0af0832e2c034b1694bde36c30287787','Black/White/Black','LeBron TR 1',6495.00,'~/Content/shoes/fj6151-007.png',1,30,8,NULL,NULL),('1dd5277ce7cb4416b7537f160675c636','Cream II/Gold Leaf/White','LeBron TR 1',6495.00,'~/Content/shoes/fj6151-202.png',1,20,6,NULL,NULL),('2b0e14c544fb43ff81cc859fc3e6e89f','Black/Medium Soft Pink/White','LeBron NXXT Gen',7495.00,'~/Content/shoes/dr8784-003.png',1,18,3,NULL,NULL),('39918e1eac5442d5a4fff88e9d40d278','Cool Grey/Iron Grey/Aluminum','LeBron TR 1',6495.00,'~/Content/shoes/fj6151-008.png',1,28,5,NULL,NULL),('4e1d9c164e2d4e618419e8a89f8069ba','Phantom/Light Orewood Brown/Metallic Gold/Camo Green','LeBron TR 1',6495.00,'~/Content/shoes/fj6151-009.png',1,16,2,NULL,NULL),('51040776d07c40a096991a58571f0e23','Wolf Grey/Iron Grey/Black/White','LeBron NXXT Gen',7495.00,'~/Content/shoes/dr8784-004.png',1,20,2,NULL,NULL),('5242ff2a3a7449df9a8432c686daf3f9','Pinksicle/Alabaster/Hydrogen Blue/Black','LeBron TR 1',6495.00,'~/Content/shoes/fj6151-602.png',1,18,4,NULL,NULL),('5cf36ca976894c32a8f52f4195dc713d','Black/Volt/White','LeBron Witness 8',7945.00,'~/Uploads/menu/5cf36ca976894c32a8f52f4195dc713d.png',1,3,0,'FB2239-002','M 13 / W 14.5'),('64d7d81ca0654eea8729e2e76ed1c874','White/Black/Metallic Silver','LeBron NXXT Gen',7495.00,'~/Content/shoes/dr8784-101.png',1,22,4,NULL,NULL),('987f88a10fb446208d3c0483afe954d7','Sail/Orange Frost','LeBron TR 1',6495.00,'~/Content/shoes/fj6151-102.png',1,26,7,NULL,NULL),('9bddc7ad2de54ec4be559ed746c580b2','Aluminum/University Gold/White','LeBron TR 1',6495.00,'~/Content/shoes/fj6151-401.png',1,24,3,NULL,NULL),('a1a9f7a0473347cfb9587ba66c1d6eaf','Light Orewood Brown/Sesame/Sail/Coral Chalk','LeBron NXXT Gen',7495.00,'~/Content/shoes/dr8784-100.png',1,16,1,NULL,NULL),('a4f0c73993d24514aa7733f57456b27e','White/Light Smoke Grey/Black','LeBron Witness 8',8560.00,'~/Uploads/menu/a4f0c73993d24514aa7733f57456b27e.png',1,2,0,'FB2239-100','M 12 / W 13.5'),('b1b9c5d8dde04a28ace7bbb1b929e00b','Dusty Cactus/Pink Blast/Black','LeBron TR 1',6495.00,'~/Content/shoes/fj6151-301.png',1,22,5,NULL,NULL),('f0b8122bbd3e43c1b66fb9aecef44289','Black/University Red/White','LeBron Witness 8',9560.00,'~/Uploads/menu/f0b8122bbd3e43c1b66fb9aecef44289.png',1,2,0,'FB2239-005','M 13 / W 14.5');
 /*!40000 ALTER TABLE `menuitems` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -96,7 +99,7 @@ CREATE TABLE `orderitems` (
   PRIMARY KEY (`Id`),
   KEY `FK_OrderItems_Orders` (`OrderId`),
   CONSTRAINT `FK_OrderItems_Orders` FOREIGN KEY (`OrderId`) REFERENCES `orders` (`Id`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -105,7 +108,7 @@ CREATE TABLE `orderitems` (
 
 LOCK TABLES `orderitems` WRITE;
 /*!40000 ALTER TABLE `orderitems` DISABLE KEYS */;
-INSERT INTO `orderitems` VALUES (1,1,'13913de0c814436eb3dd892ee71dad4d','Jack',105.00,2),(2,1,'b618307cfba24f0887af77419c1d9d07','Flicker',90.00,1),(3,1,'9bf8ab227a1844cea6c61beef3757ad6','Spinner',70.00,1),(4,1,'5609da826c714569a4082758100a1847','Beamer',95.00,1),(5,1,'6ca482cf6bd648a2a9edf7aa1a01f6ee','Pat',120.00,1),(6,1,'c7ff94a68eb6480f8b7579670e52e6e2','Squeeze',95.00,3),(7,2,'9bf8ab227a1844cea6c61beef3757ad6','Spinner',70.00,1);
+INSERT INTO `orderitems` VALUES (1,1,'13913de0c814436eb3dd892ee71dad4d','Jack',105.00,2),(2,1,'b618307cfba24f0887af77419c1d9d07','Flicker',90.00,1),(3,1,'9bf8ab227a1844cea6c61beef3757ad6','Spinner',70.00,1),(4,1,'5609da826c714569a4082758100a1847','Beamer',95.00,1),(5,1,'6ca482cf6bd648a2a9edf7aa1a01f6ee','Pat',120.00,1),(6,1,'c7ff94a68eb6480f8b7579670e52e6e2','Squeeze',95.00,3),(7,2,'9bf8ab227a1844cea6c61beef3757ad6','Spinner',70.00,1),(8,3,'6ca482cf6bd648a2a9edf7aa1a01f6ee','Pat',120.00,1);
 /*!40000 ALTER TABLE `orderitems` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -124,7 +127,7 @@ CREATE TABLE `orders` (
   `Total` decimal(10,2) NOT NULL,
   `CreatedAt` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`Id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -133,7 +136,7 @@ CREATE TABLE `orders` (
 
 LOCK TABLES `orders` WRITE;
 /*!40000 ALTER TABLE `orders` DISABLE KEYS */;
-INSERT INTO `orders` VALUES (1,'','Counter','Cash',870.00,'2026-12-03 14:52:07'),(2,'','Counter','Cash',70.00,'2026-12-03 14:52:13');
+INSERT INTO `orders` VALUES (1,'','Counter','Cash',870.00,'2026-12-03 14:52:07'),(2,'','Counter','Cash',70.00,'2026-12-03 14:52:13'),(3,'','Counter','Cash',120.00,'2026-12-03 15:15:10');
 /*!40000 ALTER TABLE `orders` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -156,6 +159,7 @@ CREATE TABLE `toolcategories` (
 
 LOCK TABLES `toolcategories` WRITE;
 /*!40000 ALTER TABLE `toolcategories` DISABLE KEYS */;
+INSERT INTO `toolcategories` VALUES ('LeBron Witness 8');
 /*!40000 ALTER TABLE `toolcategories` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -220,4 +224,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-03 15:08:43
+-- Dump completed on 2026-12-03 18:22:25

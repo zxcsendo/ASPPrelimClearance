@@ -112,7 +112,13 @@ Public NotInheritable Class Db
                 cmd.ExecuteNonQuery()
             End Using
             EnsureUserExtraColumns(conn)
+            EnsureMenuExtraColumns(conn)
         End Using
+    End Sub
+
+    Private Shared Sub EnsureMenuExtraColumns(conn As MySqlConnection)
+        EnsureColumn(conn, "MenuItems", "Style", "VARCHAR(60) NULL")
+        EnsureColumn(conn, "MenuItems", "Sizes", "VARCHAR(500) NULL")
     End Sub
 
     Private Shared Sub EnsureUserExtraColumns(conn As MySqlConnection)

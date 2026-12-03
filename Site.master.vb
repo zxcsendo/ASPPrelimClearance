@@ -6,7 +6,9 @@ Partial Class SiteMaster
     Inherits MasterPage
 
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
-        btnLogout.Visible = Request.IsAuthenticated
+        Dim authed As Boolean = Request.IsAuthenticated
+        navLogin.Visible = Not authed
+        btnLogout.Visible = authed
         SetActiveNav()
     End Sub
 

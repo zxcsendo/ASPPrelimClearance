@@ -6,6 +6,20 @@ Public Class CartItem
     Public Property Price As Decimal
     Public Property Qty As Integer
     Public Property ImagePath As String
+    Public Property Size As String
+
+    Public ReadOnly Property LineKey As String
+        Get
+            Return Id & "|" & If(Size, "")
+        End Get
+    End Property
+
+    Public ReadOnly Property DisplayName As String
+        Get
+            If String.IsNullOrEmpty(Size) Then Return Name
+            Return Name & " · " & Size
+        End Get
+    End Property
 
     Public ReadOnly Property LineTotal As Decimal
         Get

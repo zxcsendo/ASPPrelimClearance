@@ -7,12 +7,15 @@ Imports MySql.Data.MySqlClient
 Public Class MenuItem
     Public Property Id As String
     Public Property Name As String
+    Public Property Style As String
     Public Property Category As String
     Public Property Price As Decimal
     Public Property ImagePath As String
     Public Property Available As Boolean
     Public Property Sold As Integer
     Public Property Stock As Integer
+    ''' <summary>Comma-separated size labels, e.g. "M 6 / W 7.5,M 6.5 / W 8". Empty = all sizes.</summary>
+    Public Property Sizes As String
 
     Public ReadOnly Property ArgKey As String
         Get
@@ -65,96 +68,90 @@ Public NotInheritable Class MenuStore
             End If
         Catch
         End Try
-        MigrateToMainOther()
-        If CountItems() > 0 Then Return
-        SeedRoster()
+        MigrateToLeBronRoster()
+        If CountItems() = 0 Then SeedRoster()
+        EnsureNxxtGen()
     End Sub
 
     Public Shared Function KnownCategories() As String()
-        Return New String() {"Main Tools", "Other Tools"}
-    End Function
-
-    Private Shared Function IsMainTool(name As String) As Boolean
-        Dim n As String = If(name, "").Trim()
-        Return {"Felipe", "Turner", "Pat", "Dusty", "Squeeze", "Stretch", "Rusty", "Flicker"}.
-            Any(Function(x) String.Equals(x, n, StringComparison.OrdinalIgnoreCase))
-    End Function
-
-    Private Shared Function GroupFor(name As String) As String
-        If IsMainTool(name) Then Return "Main Tools"
-        Return "Other Tools"
+        Return New String() {"LeBron TR 1", "LeBron NXXT Gen"}
     End Function
 
     Private Shared Sub SeedRoster()
-        Add(Make("Felipe", "Main Tools", 85, 40, 12, ToolImg("felipe")))
-        Add(Make("Turner", "Main Tools", 85, 38, 10, ToolImg("turner")))
-        Add(Make("Pat", "Main Tools", 120, 35, 14, ToolImg("pat")))
-        Add(Make("Dusty", "Main Tools", 150, 28, 9, ToolImg("dusty")))
-        Add(Make("Squeeze", "Main Tools", 95, 32, 11, ToolImg("squeeze")))
-        Add(Make("Stretch", "Main Tools", 75, 40, 16, ToolImg("stretch")))
-        Add(Make("Rusty", "Main Tools", 110, 30, 13, ToolImg("rusty")))
-        Add(Make("Flicker", "Main Tools", 90, 26, 8, ToolImg("flicker")))
-        Add(Make("Spinner", "Other Tools", 70, 34, 7, ToolImg("spinner")))
-        Add(Make("Pinzas", "Other Tools", 80, 30, 6, ToolImg("pinzas")))
-        Add(Make("Beamer", "Other Tools", 95, 24, 5, ToolImg("beamer")))
-        Add(Make("Lefty", "Other Tools", 88, 28, 9, ToolImg("lefty")))
-        Add(Make("Lily", "Other Tools", 78, 30, 8, ToolImg("lily")))
-        Add(Make("Junior", "Other Tools", 65, 36, 10, ToolImg("junior")))
-        Add(Make("Zip", "Other Tools", 72, 32, 7, ToolImg("zip")))
-        Add(Make("Sneeze", "Other Tools", 68, 28, 6, ToolImg("sneeze")))
-        Add(Make("Totts", "Other Tools", 76, 25, 4, ToolImg("totts")))
-        Add(Make("Roland", "Other Tools", 99, 22, 6, ToolImg("roland")))
-        Add(Make("Jack", "Other Tools", 105, 20, 5, ToolImg("jack")))
+        SeedTr1()
+        SeedNxxt()
     End Sub
 
-    Private Shared Function ToolImg(fileStem As String) As String
-        Return "~/Content/tools/" & fileStem & ".png"
+    Private Shared Sub SeedTr1()
+        Add(Make("Aluminum/University Gold/White", "LeBron TR 1", 6495, 24, 3, ShoeImg("fj6151-401")))
+        Add(Make("Dusty Cactus/Pink Blast/Black", "LeBron TR 1", 6495, 22, 5, ShoeImg("fj6151-301")))
+        Add(Make("Black/White/Black", "LeBron TR 1", 6495, 30, 8, ShoeImg("fj6151-007")))
+        Add(Make("Pinksicle/Alabaster/Hydrogen Blue/Black", "LeBron TR 1", 6495, 18, 4, ShoeImg("fj6151-602")))
+        Add(Make("Cream II/Gold Leaf/White", "LeBron TR 1", 6495, 20, 6, ShoeImg("fj6151-202")))
+        Add(Make("Sail/Orange Frost", "LeBron TR 1", 6495, 26, 7, ShoeImg("fj6151-102")))
+        Add(Make("Cool Grey/Iron Grey/Aluminum", "LeBron TR 1", 6495, 28, 5, ShoeImg("fj6151-008")))
+        Add(Make("Phantom/Light Orewood Brown/Metallic Gold/Camo Green", "LeBron TR 1", 6495, 16, 2, ShoeImg("fj6151-009")))
+    End Sub
+
+    Private Shared Sub SeedNxxt()
+        Add(Make("Wolf Grey/Iron Grey/Black/White", "LeBron NXXT Gen", 7495, 20, 2, ShoeImg("dr8784-004")))
+        Add(Make("Black/Medium Soft Pink/White", "LeBron NXXT Gen", 7495, 18, 3, ShoeImg("dr8784-003")))
+        Add(Make("Light Orewood Brown/Sesame/Sail/Coral Chalk", "LeBron NXXT Gen", 7495, 16, 1, ShoeImg("dr8784-100")))
+        Add(Make("White/Black/Metallic Silver", "LeBron NXXT Gen", 7495, 22, 4, ShoeImg("dr8784-101")))
+    End Sub
+
+    Private Shared Sub EnsureNxxtGen()
+        Using conn = Db.Open()
+            Using cmd As New MySqlCommand("SELECT COUNT(*) FROM MenuItems WHERE Category=@Cat", conn)
+                cmd.Parameters.AddWithValue("@Cat", "LeBron NXXT Gen")
+                If Convert.ToInt32(cmd.ExecuteScalar()) > 0 Then Return
+            End Using
+        End Using
+        SeedNxxt()
+    End Sub
+
+    Private Shared Function ShoeImg(fileStem As String) As String
+        Return "~/Content/shoes/" & fileStem & ".png"
     End Function
 
-    Private Shared Sub MigrateToMainOther()
+    Private Shared Sub MigrateToLeBronRoster()
         Using conn = Db.Open()
-            ' Drop old coffee / bad seed rows
-            Using delTicks As New MySqlCommand("DELETE FROM MenuItems WHERE Name='Ticks'", conn)
-                delTicks.ExecuteNonQuery()
-            End Using
-
             Dim needs As Boolean = False
             Using cmd As New MySqlCommand(
-                "SELECT COUNT(*) FROM MenuItems WHERE Category NOT IN ('Main Tools','Other Tools')", conn)
+                "SELECT COUNT(*) FROM MenuItems WHERE Category IN ('Main Tools','Other Tools','Screw Driver','Hammer') " &
+                "OR Name IN ('Felipe','Pat','Jack','Ticks') OR IFNULL(ImagePath,'') LIKE '%/Content/tools/%'", conn)
                 If Convert.ToInt32(cmd.ExecuteScalar()) > 0 Then needs = True
             End Using
+            If Not needs Then
+                Using cmd As New MySqlCommand("SELECT COUNT(*) FROM MenuItems WHERE Category='LeBron TR 1'", conn)
+                    If Convert.ToInt32(cmd.ExecuteScalar()) = 0 AndAlso CountItems() > 0 Then needs = True
+                End Using
+            End If
             If Not needs Then Return
-
-            Dim updates As New List(Of KeyValuePair(Of String, String))
-            Using cmd As New MySqlCommand("SELECT Id, Name FROM MenuItems", conn)
-                Using r = cmd.ExecuteReader()
-                    While r.Read()
-                        updates.Add(New KeyValuePair(Of String, String)(
-                            Convert.ToString(r("Id")),
-                            GroupFor(Convert.ToString(r("Name")))))
-                    End While
-                End Using
+            Using del As New MySqlCommand("DELETE FROM MenuItems", conn)
+                del.ExecuteNonQuery()
             End Using
-            For Each u In updates
-                Using up As New MySqlCommand("UPDATE MenuItems SET Category=@Cat WHERE Id=@Id", conn)
-                    up.Parameters.AddWithValue("@Cat", u.Value)
-                    up.Parameters.AddWithValue("@Id", u.Key)
-                    up.ExecuteNonQuery()
-                End Using
-            Next
         End Using
+        SeedTr1()
+        SeedNxxt()
     End Sub
 
     Private Shared Function Make(name As String, cat As String, price As Decimal, stock As Integer, sold As Integer, Optional imagePath As String = "") As MenuItem
+        Dim style As String = ""
+        If Not String.IsNullOrEmpty(imagePath) Then
+            style = Path.GetFileNameWithoutExtension(imagePath).ToUpperInvariant()
+        End If
         Return New MenuItem With {
             .Id = Guid.NewGuid().ToString("N"),
             .Name = name,
+            .Style = style,
             .Category = cat,
             .Price = price,
             .ImagePath = If(imagePath, ""),
             .Available = True,
             .Stock = stock,
-            .Sold = sold
+            .Sold = sold,
+            .Sizes = ""
         }
     End Function
 
@@ -166,16 +163,33 @@ Public NotInheritable Class MenuStore
         End Using
     End Function
 
+    Private Shared Function HasColumn(r As MySqlDataReader, name As String) As Boolean
+        For i As Integer = 0 To r.FieldCount - 1
+            If String.Equals(r.GetName(i), name, StringComparison.OrdinalIgnoreCase) Then Return True
+        Next
+        Return False
+    End Function
+
     Private Shared Function ReadItem(r As MySqlDataReader) As MenuItem
+        Dim style As String = ""
+        Dim sizes As String = ""
+        If HasColumn(r, "Style") AndAlso Not IsDBNull(r("Style")) Then style = Convert.ToString(r("Style"))
+        If HasColumn(r, "Sizes") AndAlso Not IsDBNull(r("Sizes")) Then sizes = Convert.ToString(r("Sizes"))
+        Dim imagePath As String = Convert.ToString(r("ImagePath"))
+        If String.IsNullOrEmpty(style) AndAlso Not String.IsNullOrEmpty(imagePath) Then
+            style = Path.GetFileNameWithoutExtension(imagePath).ToUpperInvariant()
+        End If
         Return New MenuItem With {
             .Id = Convert.ToString(r("Id")),
             .Name = Convert.ToString(r("Name")),
+            .Style = style,
             .Category = Convert.ToString(r("Category")),
             .Price = Convert.ToDecimal(r("Price")),
-            .ImagePath = Convert.ToString(r("ImagePath")),
+            .ImagePath = imagePath,
             .Available = Convert.ToBoolean(r("Available")),
             .Stock = Convert.ToInt32(r("Stock")),
-            .Sold = Convert.ToInt32(r("Sold"))
+            .Sold = Convert.ToInt32(r("Sold")),
+            .Sizes = If(sizes, "")
         }
     End Function
 
@@ -209,19 +223,9 @@ Public NotInheritable Class MenuStore
     End Function
 
     Public Shared Function Categories() As List(Of String)
-        Dim present = LoadAll().Select(Function(x) x.Category).Where(Function(c) Not String.IsNullOrEmpty(c)).Distinct().ToList()
-        Dim ordered As New List(Of String)
-        For Each known In KnownCategories()
-            If present.Any(Function(c) String.Equals(c, known, StringComparison.OrdinalIgnoreCase)) Then
-                ordered.Add(known)
-            End If
-        Next
-        For Each extra In present.OrderBy(Function(c) c)
-            If Not ordered.Any(Function(c) String.Equals(c, extra, StringComparison.OrdinalIgnoreCase)) Then
-                ordered.Add(extra)
-            End If
-        Next
-        Return ordered
+        ' Include known + custom categories even before items exist,
+        ' so new categories show up in Manage / Ordering tabs immediately.
+        Return AllCategoryOptions()
     End Function
 
     Public Shared Function AllCategoryOptions() As List(Of String)
@@ -285,8 +289,8 @@ Public NotInheritable Class MenuStore
         If String.IsNullOrEmpty(item.Id) Then item.Id = Guid.NewGuid().ToString("N")
         Using conn = Db.Open()
             Using cmd As New MySqlCommand(
-                "INSERT INTO MenuItems (Id, Name, Category, Price, ImagePath, Available, Stock, Sold) " &
-                "VALUES (@Id, @Name, @Category, @Price, @ImagePath, @Available, @Stock, @Sold)", conn)
+                "INSERT INTO MenuItems (Id, Name, Style, Category, Price, ImagePath, Available, Stock, Sold, Sizes) " &
+                "VALUES (@Id, @Name, @Style, @Category, @Price, @ImagePath, @Available, @Stock, @Sold, @Sizes)", conn)
                 BindItem(cmd, item)
                 cmd.ExecuteNonQuery()
             End Using
@@ -296,8 +300,8 @@ Public NotInheritable Class MenuStore
     Public Shared Sub Update(item As MenuItem)
         Using conn = Db.Open()
             Using cmd As New MySqlCommand(
-                "UPDATE MenuItems SET Name=@Name, Category=@Category, Price=@Price, ImagePath=@ImagePath, " &
-                "Available=@Available, Stock=@Stock, Sold=@Sold WHERE Id=@Id", conn)
+                "UPDATE MenuItems SET Name=@Name, Style=@Style, Category=@Category, Price=@Price, ImagePath=@ImagePath, " &
+                "Available=@Available, Stock=@Stock, Sold=@Sold, Sizes=@Sizes WHERE Id=@Id", conn)
                 BindItem(cmd, item)
                 cmd.ExecuteNonQuery()
             End Using
@@ -307,12 +311,14 @@ Public NotInheritable Class MenuStore
     Private Shared Sub BindItem(cmd As MySqlCommand, item As MenuItem)
         cmd.Parameters.AddWithValue("@Id", If(item.Id, ""))
         cmd.Parameters.AddWithValue("@Name", If(item.Name, ""))
+        cmd.Parameters.AddWithValue("@Style", If(item.Style, ""))
         cmd.Parameters.AddWithValue("@Category", If(item.Category, ""))
         cmd.Parameters.AddWithValue("@Price", item.Price)
         cmd.Parameters.AddWithValue("@ImagePath", If(item.ImagePath, ""))
         cmd.Parameters.AddWithValue("@Available", If(item.Available, 1, 0))
         cmd.Parameters.AddWithValue("@Stock", item.Stock)
         cmd.Parameters.AddWithValue("@Sold", item.Sold)
+        cmd.Parameters.AddWithValue("@Sizes", If(item.Sizes, ""))
     End Sub
 
     Public Shared Sub Delete(id As String)

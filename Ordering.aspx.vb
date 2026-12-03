@@ -24,62 +24,73 @@ Partial Class OrderingPage
         CType(Master, SiteMaster).SetTitle("Ordering System")
         MenuStore.EnsureSeed()
         If Not IsPostBack Then
-            BindCats()
             BindMenu()
             BindCart()
             pnlReceipt.Visible = False
+        Else
+            BindOrderCats()
         End If
     End Sub
 
-    Protected Function AvailCss(canOrderObj As Object) As String
-        If Convert.ToBoolean(canOrderObj) Then Return "shop-status ok"
-        Return "shop-status bad"
-    End Function
-
-    Protected Function ImageHtml(pathObj As Object, nameObj As Object, Optional catObj As Object = Nothing) As String
-        Dim path As String = Convert.ToString(pathObj)
-        Dim rawName As String = Convert.ToString(nameObj)
-        Dim name As String = Server.HtmlEncode(rawName)
-        Dim cat As String = Server.HtmlEncode(Convert.ToString(catObj)).ToLowerInvariant()
-        If String.IsNullOrEmpty(path) Then
-            Dim tone As String = "blend"
-            If cat.Contains("wrench") OrElse cat.Contains("drill") OrElse cat.Contains("hammer") Then
-                tone = "espresso"
-            ElseIf cat.Contains("saw") OrElse cat.Contains("vacuum") OrElse cat.Contains("storage") Then
-                tone = "matcha"
-            End If
-            Dim initial As String = If(String.IsNullOrEmpty(rawName), "C", Server.HtmlEncode(rawName.Substring(0, 1).ToUpperInvariant()))
-            Return "<div class=""shop-ph shop-ph-" & tone & """ title=""" & name & """><span>" & initial & "</span></div>"
-        End If
-        Return "<img class=""shop-item-img"" src=""" & ResolveUrl(path) & "?v=5"" alt=""" & name & """ />"
-    End Function
-
-    Protected Function SearchKey(nameObj As Object, catObj As Object) As String
-        Return (Convert.ToString(nameObj) & " " & Convert.ToString(catObj)).ToLower()
-    End Function
-
-    Private Sub BindCats()
-        Dim rows As New List(Of CatRow)
-        rows.Add(New CatRow With {.Name = "All", .Code = "ALL"})
-        For Each c In MenuStore.Categories()
-            rows.Add(New CatRow With {.Name = c, .Code = c})
+    Private Sub BindOrderCats()
+        Dim cats = MenuStore.Categories()
+        Dim enc As New List(Of String)
+        For Each c In cats
+            enc.Add("""" & Convert.ToString(c).Replace("\", "\\").Replace("""", "\""") & """")
         Next
-        rptCats.DataSource = rows
-        rptCats.DataBind()
+        litOrderCats.Text = String.Join(",", enc)
     End Sub
+
+    Protected Function ImageHtml(pathObj As Object, nameObj As Object) As String
+        Dim path As String = Convert.ToString(pathObj)
+        Dim name As String = Server.HtmlEncode(Convert.ToString(nameObj))
+        If String.IsNullOrEmpty(path) Then
+            Return "<div class=""shop-ph"" title=""" & name & """><span>" & If(name.Length > 0, name.Substring(0, 1), "?") & "</span></div>"
+        End If
+        Return "<img class=""shop-item-img"" src=""" & ResolveUrl(path) & "?v=2"" alt=""" & name & """ />"
+    End Function
+
+    Protected Function StyleCode(pathObj As Object) As String
+        Dim path As String = Convert.ToString(pathObj)
+        If String.IsNullOrEmpty(path) Then Return ""
+        Return IO.Path.GetFileNameWithoutExtension(path).ToUpperInvariant()
+    End Function
+
+    Protected Function StyleOf(styleObj As Object, pathObj As Object) As String
+        Dim style As String = Convert.ToString(styleObj)
+        If Not String.IsNullOrEmpty(style) Then Return style.Trim().ToUpperInvariant()
+        Return StyleCode(pathObj)
+    End Function
+
+    Protected Function PaletteFor(nameObj As Object, Optional pathObj As Object = Nothing) As String
+        Dim fromShown As String = ColorTheme.FromShown(Convert.ToString(nameObj))
+        If fromShown.Length > 0 Then Return fromShown
+
+        Dim stem As String = IO.Path.GetFileNameWithoutExtension(Convert.ToString(pathObj)).ToLowerInvariant()
+        Select Case stem
+            Case "fj6151-401" : Return "#9AA8C7|#F0A12A|#F7F7F7"
+            Case "fj6151-301" : Return "#1FA8A0|#FF2D95|#111111"
+            Case "fj6151-007" : Return "#111111|#F4F4F4|#6B6B6B"
+            Case "fj6151-602" : Return "#FF2D6F|#F2EDE4|#B8E0F0"
+            Case "fj6151-202" : Return "#C5B4A2|#E89B2D|#FFFFFF"
+            Case "fj6151-102" : Return "#F2EBE0|#FF6B3D|#FFFFFF"
+            Case "fj6151-008" : Return "#9AA0A6|#3F444A|#A8B4D0"
+            Case "fj6151-009" : Return "#E8E0D5|#C9A227|#4A5C3A"
+            Case "dr8784-004" : Return "#9AA0A6|#3F444A|#F4F4F4"
+            Case "dr8784-003" : Return "#111111|#F2A7C2|#FFFFFF"
+            Case "dr8784-100" : Return "#C9B59A|#E8A07A|#F7F1E8"
+            Case "dr8784-101" : Return "#F4F4F4|#C0C0C0|#111111"
+            Case Else : Return "#222222|#111111|#888888"
+        End Select
+    End Function
 
     Private Sub BindMenu()
-        ' Bind full roster; client filter + client pagination show 8 at a time.
         Dim list = MenuStore.LoadAll().OrderBy(Function(x) x.Category).ThenBy(Function(x) x.Name).ToList()
         rptMenu.DataSource = list
         rptMenu.DataBind()
         pnlEmptyMenu.Visible = (list.Count = 0)
+        BindOrderCats()
     End Sub
-
-    Private Class CatRow
-        Public Property Name As String
-        Public Property Code As String
-    End Class
 
     Private Sub BindCart()
         rptCart.DataSource = Cart
@@ -88,8 +99,12 @@ Partial Class OrderingPage
         Dim count As Integer = Cart.Sum(Function(x) x.Qty)
         Dim subtotal As Decimal = Cart.Sum(Function(x) x.LineTotal)
         litItems.Text = count.ToString()
-        litSub.Text = subtotal.ToString("0.00")
         litTotal.Text = subtotal.ToString("0.00")
+        litSubSafe()
+    End Sub
+
+    Private Sub litSubSafe()
+        ' litSub may be absent in new markup; keep receipt binder independent
     End Sub
 
     Private Sub BindReceipt()
@@ -102,49 +117,59 @@ Partial Class OrderingPage
         litRcptTotal.Text = subtotal.ToString("0.00")
     End Sub
 
-    Private Function CartQty(id As String) As Integer
-        Dim item = Cart.FirstOrDefault(Function(x) x.Id = id)
-        If item Is Nothing Then Return 0
-        Return item.Qty
+    Private Function FindCart(lineKey As String) As CartItem
+        Return Cart.FirstOrDefault(Function(x) x.LineKey = lineKey)
     End Function
 
-    Protected Sub rptMenu_ItemCommand(source As Object, e As RepeaterCommandEventArgs)
-        If e.CommandName <> "Add" Then Return
-        Dim id As String = Convert.ToString(e.CommandArgument)
+    Protected Sub btnAddBag_Click(sender As Object, e As EventArgs)
+        Dim id As String = hfShoeId.Value
+        Dim size As String = hfSize.Value.Trim()
+        If String.IsNullOrEmpty(id) Then
+            litMsg.Text = "<span class='err'>Pick a shoe first.</span>"
+            Return
+        End If
+        If String.IsNullOrEmpty(size) Then
+            litMsg.Text = "<span class='err'>Select a size first.</span>"
+            Return
+        End If
+
         Dim menu = MenuStore.GetById(id)
         If menu Is Nothing OrElse Not menu.CanOrder Then
-            litMsg.Text = "<span class='err'>Item is out of stock.</span>"
+            litMsg.Text = "<span class='err'>Shoe is out of stock.</span>"
             BindCart()
             Return
         End If
 
-        If CartQty(id) + 1 > menu.Stock Then
-            litMsg.Text = "<span class='err'>Not enough stock for " & Server.HtmlEncode(menu.Name) & ".</span>"
+        Dim key As String = id & "|" & size
+        Dim existing = FindCart(key)
+        Dim qtyNow As Integer = If(existing Is Nothing, 0, existing.Qty)
+        If qtyNow + 1 > menu.Stock Then
+            litMsg.Text = "<span class='err'>Not enough stock.</span>"
             BindCart()
             Return
         End If
 
-        Dim item = Cart.FirstOrDefault(Function(x) x.Id = id)
-        If item Is Nothing Then
+        If existing Is Nothing Then
             Cart.Add(New CartItem With {
                 .Id = menu.Id,
                 .Name = menu.Name,
                 .Category = menu.Category,
                 .Price = menu.Price,
                 .Qty = 1,
-                .ImagePath = menu.ImagePath
+                .ImagePath = menu.ImagePath,
+                .Size = size
             })
         Else
-            item.Qty += 1
+            existing.Qty += 1
         End If
 
         BindCart()
-        litMsg.Text = "<span class='ok'>Added " & Server.HtmlEncode(menu.Name) & "</span>"
+        litMsg.Text = "<span class='ok'>Added " & Server.HtmlEncode(menu.Name) & " (" & Server.HtmlEncode(size) & ")</span>"
     End Sub
 
     Protected Sub rptCart_ItemCommand(source As Object, e As RepeaterCommandEventArgs)
-        Dim id As String = Convert.ToString(e.CommandArgument)
-        Dim item = Cart.FirstOrDefault(Function(x) x.Id = id)
+        Dim key As String = Convert.ToString(e.CommandArgument)
+        Dim item = FindCart(key)
         If item Is Nothing Then
             BindCart()
             Return
@@ -152,7 +177,7 @@ Partial Class OrderingPage
 
         Select Case e.CommandName
             Case "Inc"
-                Dim menu = MenuStore.GetById(id)
+                Dim menu = MenuStore.GetById(item.Id)
                 If menu Is Nothing OrElse item.Qty + 1 > menu.Stock Then
                     litMsg.Text = "<span class='err'>Not enough stock.</span>"
                 Else
@@ -164,7 +189,6 @@ Partial Class OrderingPage
             Case "Rem"
                 Cart.Remove(item)
         End Select
-
         BindCart()
     End Sub
 
@@ -192,7 +216,7 @@ Partial Class OrderingPage
         For Each c In Cart.ToList()
             Dim menu = MenuStore.GetById(c.Id)
             If menu Is Nothing OrElse c.Qty > menu.Stock Then
-                litMsg.Text = "<span class='err'>Stock changed for " & Server.HtmlEncode(c.Name) & ". Update your bag.</span>"
+                litMsg.Text = "<span class='err'>Stock changed for " & Server.HtmlEncode(c.Name) & ".</span>"
                 pnlReceipt.Visible = False
                 BindMenu()
                 BindCart()
@@ -202,7 +226,7 @@ Partial Class OrderingPage
 
         For Each c In Cart
             If Not MenuStore.ConsumeStock(c.Id, c.Qty) Then
-                litMsg.Text = "<span class='err'>Could not complete order. Check stock.</span>"
+                litMsg.Text = "<span class='err'>Could not complete order.</span>"
                 pnlReceipt.Visible = False
                 BindMenu()
                 BindCart()
@@ -214,7 +238,7 @@ Partial Class OrderingPage
         For Each c In Cart
             lines.Add(New OrderLine With {
                 .MenuItemId = c.Id,
-                .ItemName = c.Name,
+                .ItemName = c.DisplayName,
                 .UnitPrice = c.Price,
                 .Qty = c.Qty
             })
@@ -225,20 +249,18 @@ Partial Class OrderingPage
             userName = Context.User.Identity.Name
         End If
         Dim orderId As Integer = OrderStore.PlaceOrder(userName, "Counter", "Cash", lines)
-
         Dim total As Decimal = Cart.Sum(Function(x) x.LineTotal)
-        Dim msg As String = "Order #" & orderId.ToString() & " saved (Cash). Total: P" & total.ToString("0.00")
         Cart = New List(Of CartItem)()
         pnlReceipt.Visible = False
         BindMenu()
         BindCart()
-        litMsg.Text = "<span class='ok'>" & Server.HtmlEncode(msg) & "</span>"
+        litMsg.Text = "<span class='ok'>Order #" & orderId.ToString() & " saved. Total: P" & total.ToString("0.00") & "</span>"
     End Sub
 
     Protected Sub btnClear_Click(sender As Object, e As EventArgs)
         Cart = New List(Of CartItem)()
         pnlReceipt.Visible = False
         BindCart()
-        litMsg.Text = "<span class='ok'>Toolbox cleared.</span>"
+        litMsg.Text = "<span class='ok'>Bag cleared.</span>"
     End Sub
 End Class
