@@ -6,7 +6,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Login - PRELIM ASP CLEARANCE SIR NORMS</title>
-    <link href="Content/site.css?v=ui43" rel="stylesheet" />
+    <link href="Content/site.css?v=ui44" rel="stylesheet" />
 </head>
 <body>
 <form id="form1" runat="server">
@@ -17,7 +17,7 @@
       <div class="auth-forms">
         <section class="auth-form-pane auth-signin-pane" aria-label="Sign in">
           <div class="auth-form-inner">
-            <p class="auth-kicker">Handy Manny · ASP Clearance</p>
+            <p class="auth-kicker">Registration Activity 1</p>
             <h1 class="auth-title">Sign in<span class="auth-title-rule"></span></h1>
             <p class="auth-lead">Enter your username and password to continue your clearance.</p>
 
@@ -58,7 +58,7 @@
 
         <section class="auth-form-pane auth-signup-pane" aria-label="Create account">
           <div class="auth-form-inner">
-            <p class="auth-kicker">Activity #1</p>
+            <p class="auth-kicker">Registration Activity 1</p>
             <h1 class="auth-title">Create account<span class="auth-title-rule"></span></h1>
             <p class="auth-lead">Username, password, and an offline security answer. No email needed.</p>
 
@@ -117,25 +117,23 @@
       <div class="auth-overlay" aria-hidden="true">
         <div class="auth-overlay-stack">
           <div class="auth-overlay-copy auth-overlay-signin">
-            <p class="auth-brand">Handy Manny</p>
-            <h2>Welcome <em>back.</em></h2>
-            <p>We fix it! Jump back into your clearance — info, calc, card, and the Handy Manny shop.</p>
+            <p class="auth-brand">Registration Activity 1</p>
+            <h2>Prelim ASP <em>CLEARANCE</em></h2>
             <ul class="auth-activity-dots">
               <li>Registration</li>
               <li>Personal Info</li>
               <li>Calculator</li>
               <li>Profile Card</li>
-              <li>Handy Manny Shop</li>
+              <li>Ordering System</li>
             </ul>
           </div>
           <div class="auth-overlay-copy auth-overlay-signup">
-            <p class="auth-brand">We fix it!</p>
-            <h2>Start the <em>first page.</em></h2>
-            <p>One account for every clearance activity — powered by Sheetrock Hills energy.</p>
+            <p class="auth-brand">Prelim ASP CLEARANCE</p>
+            <p>Registration Activity 1</p>
             <ul class="auth-activity-dots">
               <li>Offline signup</li>
               <li>Local recovery</li>
-              <li>Five activities</li>
+              <li>Ordering System</li>
             </ul>
           </div>
         </div>

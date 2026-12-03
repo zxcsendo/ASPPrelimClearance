@@ -6,7 +6,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PRELIM ASP CLEARANCE SIR NORMS</title>
-    <link href="<%= ResolveUrl("~/Content/site.css") %>?v=ui43" rel="stylesheet" />
+    <link href="<%= ResolveUrl("~/Content/site.css") %>?v=ui44" rel="stylesheet" />
     <asp:ContentPlaceHolder ID="HeadContent" runat="server" />
 </head>
 <body>
@@ -15,7 +15,7 @@
         <div class="page page-stage">
             <div class="shell-top">
                 <div class="shell-brand">
-                    <div class="brand-chip">Handy Manny · ASP Clearance</div>
+                    <div class="brand-chip">Prelim ASP CLEARANCE</div>
                 </div>
                 <div class="shell-title">
                     <h2><asp:Literal ID="litPageTitle" runat="server" Text="Dashboard" /></h2>

@@ -6,9 +6,9 @@
       <div class="shop handy">
         <div class="shop-top">
           <div>
-            <p class="shop-kicker">Activity #5 · Repair Shop</p>
+            <p class="shop-kicker">Activity #5 · Ordering System</p>
             <div class="shop-brand-row">
-              <img src="<%= ResolveUrl("~/Content/handy-manny-logo.png") %>?v=2" alt="Handy Manny" class="shop-logo" />
+              <h3 class="shop-order-title">Ordering System</h3>
             </div>
           </div>
           <div class="shop-head-links">

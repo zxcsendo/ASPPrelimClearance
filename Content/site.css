@@ -1532,6 +1532,15 @@ h1, h2, h3, h4, label, .shop-name, .auth-title, .shell-title h2 {
   filter: none;
   background: transparent;
 }
+.shop-order-title {
+  margin: 0;
+  font-family: "Fredoka", "DM Sans", sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #000000;
+}
 .shop-top {
   position: relative;
   z-index: 1;
