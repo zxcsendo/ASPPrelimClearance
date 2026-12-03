@@ -117,7 +117,6 @@
       <div class="auth-overlay" aria-hidden="true">
         <div class="auth-overlay-stack">
           <div class="auth-overlay-copy auth-overlay-signin">
-            <p class="auth-brand">Registration Activity 1</p>
             <h2>Prelim ASP <em>CLEARANCE</em></h2>
             <ul class="auth-activity-dots">
               <li>Registration</li>
