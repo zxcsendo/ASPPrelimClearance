@@ -46,6 +46,8 @@ Partial Class ProfileCardPage
 
         If Not IsPostBack Then
             txtStudentName.Text = displayName
+            txtStudentNo.Text = If(u IsNot Nothing AndAlso Not String.IsNullOrEmpty(u.StudentNo), u.StudentNo, "1440")
+            txtSchool.Text = "Datamex College of Saint Adeline"
         End If
     End Sub
 End Class

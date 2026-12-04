@@ -11,22 +11,30 @@
 
     <div class="pc-split">
       <div class="pc-left">
-        <div class="pc-kicker">Generate</div>
+        <div class="pc-kicker">Live preview</div>
         <div class="pc-form">
           <div class="pc-field">
             <label class="mm-label" for="<%= txtStudentName.ClientID %>">Student Name</label>
-            <asp:TextBox ID="txtStudentName" runat="server" CssClass="input input-line" placeholder="Enter full name" />
+            <asp:TextBox ID="txtStudentName" runat="server" CssClass="input pc-input" placeholder="Enter full name" autocomplete="name" />
           </div>
           <div class="pc-field pc-field-age">
             <label class="mm-label" for="<%= txtAge.ClientID %>">Age</label>
-            <asp:TextBox ID="txtAge" runat="server" CssClass="input input-line" placeholder="e.g. 18" />
+            <asp:TextBox ID="txtAge" runat="server" CssClass="input pc-input" placeholder="e.g. 18" inputmode="numeric" autocomplete="off" />
+          </div>
+          <div class="pc-field">
+            <label class="mm-label" for="<%= txtStudentNo.ClientID %>">Student No.</label>
+            <asp:TextBox ID="txtStudentNo" runat="server" CssClass="input pc-input" placeholder="e.g. 1440" />
+          </div>
+          <div class="pc-field">
+            <label class="mm-label" for="<%= txtSchool.ClientID %>">School</label>
+            <asp:TextBox ID="txtSchool" runat="server" CssClass="input pc-input" placeholder="School name" />
           </div>
           <div class="pc-field">
             <label class="mm-label" for="pcVoterPhoto">Voter Photo</label>
-            <input type="file" id="pcVoterPhoto" class="pc-file" accept=".jpg,.jpeg,.png,.gif,.webp" />
-          </div>
-          <div class="pc-actions">
-            <button type="button" id="btnGeneratePc" class="btn btn-soft">Generate Profile</button>
+            <label class="pc-file-btn" for="pcVoterPhoto">
+              <span class="pc-file-title" id="pcFileLabel">Choose photo</span>
+            </label>
+            <input type="file" id="pcVoterPhoto" class="pc-file-native" accept=".jpg,.jpeg,.png,.gif,.webp" />
           </div>
         </div>
         <div class="msg" id="pcMsg"></div>
@@ -53,10 +61,16 @@
               <div class="vid-meta">
                 <div class="vid-label">FULL NAME</div>
                 <div class="vid-name" id="litGenName">—</div>
+                <div class="vid-label">SCHOOL</div>
+                <div class="vid-val" id="litGenSchool">—</div>
                 <div class="vid-grid">
                   <div>
                     <div class="vid-label">AGE</div>
                     <div class="vid-val" id="litGenAge">—</div>
+                  </div>
+                  <div>
+                    <div class="vid-label">STUDENT NO.</div>
+                    <div class="vid-val" id="litGenStudentNo">—</div>
                   </div>
                   <div>
                     <div class="vid-label">CARD NO.</div>
@@ -67,7 +81,7 @@
             </div>
 
             <div class="vid-status-wrap">
-              <span id="lblStatus" class="vid-status vid-wait">Generate a profile to fill this card</span>
+              <span id="lblStatus" class="vid-status vid-wait">Type age to check eligibility</span>
             </div>
 
             <div class="vid-foot">
@@ -147,32 +161,40 @@
   (function () {
     var nameInput = document.getElementById('<%= txtStudentName.ClientID %>');
     var ageInput = document.getElementById('<%= txtAge.ClientID %>');
+    var studentNoInput = document.getElementById('<%= txtStudentNo.ClientID %>');
+    var schoolInput = document.getElementById('<%= txtSchool.ClientID %>');
     var fileInput = document.getElementById('pcVoterPhoto');
-    var btn = document.getElementById('btnGeneratePc');
+    var fileLabel = document.getElementById('pcFileLabel');
     var msg = document.getElementById('pcMsg');
     var panel = document.getElementById('pnlProfile');
     var genName = document.getElementById('litGenName');
     var genAge = document.getElementById('litGenAge');
+    var genSchool = document.getElementById('litGenSchool');
+    var genStudentNo = document.getElementById('litGenStudentNo');
     var voterNo = document.getElementById('litVoterNo');
     var status = document.getElementById('lblStatus');
     var photo = document.getElementById('imgVoterPhoto');
     var blank = document.getElementById('vidPhotoBlank');
     var photoUrl = '';
+    var lastKey = '';
 
-    function esc(s) {
-      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    function trim(v) {
+      return String(v || '').replace(/^\s+|\s+$/g, '');
     }
 
-    function resetCard() {
-      genName.textContent = '—';
-      genAge.textContent = '—';
-      voterNo.textContent = '—';
-      status.textContent = 'Generate a profile to fill this card';
+    function fillPartial(studentName, age, studentNo, school) {
+      genName.textContent = studentName || '—';
+      genAge.textContent = (age != null && isFinite(age)) ? String(age) : '—';
+      genStudentNo.textContent = studentNo || '—';
+      genSchool.textContent = school || '—';
+      voterNo.textContent = studentName ? voterNumber(studentName) : '—';
+    }
+
+    function resetCard(waitText) {
+      status.textContent = waitText || 'Type age to check eligibility';
       status.className = 'vid-status vid-wait';
       panel.className = 'vid vid-empty';
-      photo.style.display = 'none';
-      photo.removeAttribute('src');
-      blank.style.display = '';
+      applyPhoto(photoUrl);
     }
 
     function applyPhoto(url) {
@@ -187,52 +209,49 @@
       }
     }
 
-    if (fileInput) {
-      fileInput.addEventListener('change', function () {
-        var f = fileInput.files && fileInput.files[0];
-        if (!f) { photoUrl = ''; return; }
-        if (f.size > 2 * 1024 * 1024) {
-          msg.innerHTML = "<span class='err'>Image too large (max 2MB).</span>";
-          fileInput.value = '';
-          photoUrl = '';
-          return;
-        }
-        var reader = new FileReader();
-        reader.onload = function (e) {
-          photoUrl = e.target.result;
-          msg.innerHTML = '';
-        };
-        reader.readAsDataURL(f);
-      });
-    }
-
-    function generate() {
-      msg.innerHTML = '';
-      var studentName = (nameInput.value || '').replace(/^\s+|\s+$/g, '');
-      var age = parseInt((ageInput.value || '').replace(/^\s+|\s+$/g, ''), 10);
-
-      if (!studentName) {
-        msg.innerHTML = "<span class='err'>Enter student name.</span>";
-        resetCard();
-        return;
-      }
-      if (!isFinite(age) || age < 0 || age > 120) {
-        msg.innerHTML = "<span class='err'>Enter a valid age.</span>";
-        resetCard();
-        return;
-      }
-
+    function voterNumber(studentName) {
       var hash = 0;
       for (var i = 0; i < studentName.length; i++) {
         hash = ((hash << 5) - hash) + studentName.charCodeAt(i);
         hash |= 0;
       }
       var yy = String(new Date().getFullYear()).slice(-2);
-      var no = 'VE-' + yy + '-' + String(Math.abs(hash % 10000) + 10000).slice(-4);
+      return 'VE-' + yy + '-' + String(Math.abs(hash % 10000) + 10000).slice(-4);
+    }
 
-      genName.textContent = studentName;
-      genAge.textContent = String(age);
-      voterNo.textContent = no;
+    function refresh() {
+      msg.innerHTML = '';
+      var studentName = trim(nameInput && nameInput.value);
+      var ageRaw = trim(ageInput && ageInput.value);
+      var studentNo = trim(studentNoInput && studentNoInput.value);
+      var school = trim(schoolInput && schoolInput.value);
+      var age = parseInt(ageRaw, 10);
+
+      if (!ageRaw) {
+        resetCard(studentName ? 'Type age to check eligibility' : 'Enter name and age');
+        fillPartial(studentName, null, studentNo, school);
+        lastKey = '';
+        return;
+      }
+
+      if (!isFinite(age) || age < 0 || age > 120) {
+        msg.innerHTML = "<span class='err'>Enter a valid age (0–120).</span>";
+        resetCard('Enter a valid age');
+        fillPartial(studentName, null, studentNo, school);
+        lastKey = '';
+        return;
+      }
+
+      if (!studentName) {
+        msg.innerHTML = "<span class='err'>Enter student name.</span>";
+        resetCard('Enter student name');
+        fillPartial('', age, studentNo, school);
+        lastKey = '';
+        return;
+      }
+
+      var key = [studentName, age, studentNo, school, photoUrl ? '1' : '0'].join('|');
+      fillPartial(studentName, age, studentNo, school);
       applyPhoto(photoUrl);
 
       if (age >= 18) {
@@ -240,17 +259,52 @@
         status.className = 'vid-status vid-ok';
         panel.className = 'vid vid-eligible';
       } else {
-        status.textContent = 'Status: Minor';
+        status.textContent = 'Status: Not Eligible (Minor)';
         status.className = 'vid-status vid-no';
         panel.className = 'vid vid-minor';
       }
 
-      panel.classList.remove('is-in');
-      void panel.offsetWidth;
-      panel.classList.add('is-in');
+      if (key !== lastKey) {
+        panel.classList.remove('is-in');
+        void panel.offsetWidth;
+        panel.classList.add('is-in');
+        lastKey = key;
+      }
     }
 
-    if (btn) btn.addEventListener('click', generate);
+    if (fileInput) {
+      fileInput.addEventListener('change', function () {
+        var f = fileInput.files && fileInput.files[0];
+        if (!f) {
+          photoUrl = '';
+          if (fileLabel) fileLabel.textContent = 'Choose photo';
+          refresh();
+          return;
+        }
+        if (f.size > 2 * 1024 * 1024) {
+          msg.innerHTML = "<span class='err'>Image too large (max 2MB).</span>";
+          fileInput.value = '';
+          photoUrl = '';
+          if (fileLabel) fileLabel.textContent = 'Choose photo';
+          refresh();
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          photoUrl = e.target.result;
+          if (fileLabel) fileLabel.textContent = f.name;
+          msg.innerHTML = '';
+          refresh();
+        };
+        reader.readAsDataURL(f);
+      });
+    }
+
+    if (nameInput) nameInput.addEventListener('input', refresh);
+    if (ageInput) ageInput.addEventListener('input', refresh);
+    if (studentNoInput) studentNoInput.addEventListener('input', refresh);
+    if (schoolInput) schoolInput.addEventListener('input', refresh);
+    refresh();
   })();
   </script>
 </asp:Content>
